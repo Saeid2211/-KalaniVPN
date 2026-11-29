@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a small, independently re-tested public server pool for KalaniVPN3. The candidate feeds are untrusted input. Nothing from a feed is executed. Each URI is parsed by the pinned unbox converter, validated by the official sing-box 1.14.4 binary, then tested through a local SOCKS inbound. AnyTLS support is enabled through unbox 1.1.2. The unbox project labels its AnyTLS URL parser experimental, so every candidate still fails closed through sing-box config validation, authenticated TLS policy, GeoIP checks and full transfer tests before it can enter the published pool. """
+"""Build a small, independently re-tested public server pool for KalaniVPN3. The candidate feeds are untrusted input. Nothing from a feed is executed. Each URI is parsed by the pinned unbox converter, validated by the official sing-box 1.15.0-alpha.15 binary, then tested through a local SOCKS inbound. AnyTLS support is enabled through unbox 1.1.2. The unbox project labels its AnyTLS URL parser experimental, so every candidate still fails closed through sing-box config validation, authenticated TLS policy, GeoIP checks and full transfer tests before it can enter the published pool. """
 from __future__ import annotations
 
 import base64
@@ -934,7 +934,7 @@ def main() -> int:
     payload = {
         "schema_version": 1,
         "generated_at": utc_now(),
-        "engine": {"name": "sing-box", "version": "1.14.4"},
+        "engine": {"name": "sing-box", "version": "1.15.0-alpha.15"},
         "validation": {
             "probe_runtime": "GitHub-hosted ubuntu-24.04",
             "country_rule": "At least two independent GeoIP providers must agree; a third provider is queried only if the first two fail or disagree",
