@@ -55,12 +55,12 @@ jobs:
         working-directory: server-pool
         run: python3 -m unittest -v test_geo_quorum.py
 
-      - name: Install pinned sing-box 1.14.4
+      - name: Install pinned sing-box 1.15.0-alpha.15
         shell: bash
         run: |
           set -euo pipefail
-          URL='https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-linux-amd64-glibc.tar.gz'
-          SHA='231e57c18378f780a08de832844a1ca9716e17a7bcf82964b350844d243c03ac'
+          URL='https://github.com/SagerNet/sing-box/releases/download/v1.15.0-alpha.15/sing-box-1.15.0-alpha.15-linux-amd64-glibc.tar.gz'
+          SHA='fc5db2b7597d1b03ae5ebfb8b03ec1cc314bb1aefc83630dd0cc266dc8b8d192'
           curl -fsSL "$URL" -o /tmp/sing-box.tar.gz
           printf '%s %s\n' "$SHA" /tmp/sing-box.tar.gz | sha256sum -c -
           mkdir -p /tmp/sing-box-extract
