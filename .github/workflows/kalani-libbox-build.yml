@@ -1,5 +1,4 @@
-
-name: Build Android libbox
+name: Build and verify Kalani libbox alpha15
 
 on:
   workflow_dispatch:
@@ -7,61 +6,127 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: kalani-libbox-alpha15
+  cancel-in-progress: false
+
 jobs:
-  build:
-    name: Build sing-box Android AAR
+  build-libbox:
+    name: Build sing-box 1.15.0-alpha.15 Android arm64 AAR
     runs-on: ubuntu-24.04
-
+    timeout-minutes: 90
     steps:
-      - name: Checkout workflow repository
-        uses: actions/checkout@v4
-
-      - name: Checkout sing-box source
-        uses: actions/checkout@v4
+      - name: Checkout immutable sing-box alpha15 source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # actions/checkout v6
         with:
           repository: SagerNet/sing-box
-          ref: v1.15.0-alpha.13
+          ref: 64417bc8e802367a2fb25edaddf6dee06bbed29c
           path: sing-box
+          fetch-depth: 1
 
-      - name: Set up Go
-        uses: actions/setup-go@v5
+      - name: Set up Go 1.26.11
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # actions/setup-go v6
         with:
-          go-version: '1.25.5'
+          go-version: '1.26.11'
           cache: true
           cache-dependency-path: sing-box/go.sum
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95 # actions/setup-java v5.6.0
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # setup-android v3
 
-      - name: Install Android SDK and NDK
+      - name: Install Android SDK platform and pinned NDK
+        shell: bash
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager --install "platforms;android-35" "ndk;28.0.13004108"
+          set -euo pipefail
+          (yes || true) | sdkmanager --licenses >/dev/null
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;28.0.13004108"
+          NDK_PATH="$ANDROID_HOME/ndk/28.0.13004108"
+          test -f "$NDK_PATH/source.properties"
+          NDK_REVISION="$(sed -n 's/^Pkg.Revision = //p' "$NDK_PATH/source.properties")"
+          test "$NDK_REVISION" = '28.0.13004108'
+          echo "ANDROID_NDK_HOME=$NDK_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$NDK_PATH" >> "$GITHUB_ENV"
+          echo "NDK=$NDK_PATH" >> "$GITHUB_ENV"
 
-      - name: Install gomobile tools
+      - name: Verify pinned source and toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXPECTED_COMMIT='64417bc8e802367a2fb25edaddf6dee06bbed29c'
+          ACTUAL_COMMIT="$(git -C sing-box rev-parse HEAD)"
+          test "$ACTUAL_COMMIT" = "$EXPECTED_COMMIT"
+          GO_VERSION="$(go version)"
+          echo "$GO_VERSION"
+          [[ "$GO_VERSION" == *'go1.26.11 '* ]]
+          JAVA_VERSION="$(java -version 2>&1 | awk -F '"' 'NR == 1 {print $2}')"
+          [[ "$JAVA_VERSION" == 17.* ]]
+          NDK_PATH="$ANDROID_HOME/ndk/28.0.13004108"
+          NDK_REVISION="$(sed -n 's/^Pkg.Revision = //p' "$NDK_PATH/source.properties")"
+          test "$NDK_REVISION" = '28.0.13004108'
+          echo "Verified sing-box commit: $ACTUAL_COMMIT"
+          echo "Go: $GO_VERSION"
+          echo "Java: $JAVA_VERSION"
+          echo "Android NDK: $NDK_REVISION"
+
+      - name: Build Android arm64 libbox AAR
+        shell: bash
         working-directory: sing-box
+        env:
+          CGO_ENABLED: '1'
+          GOTOOLCHAIN: local
         run: |
-          go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.12
-          go install github.com/sagernet/gomobile/cmd/gobind@v0.1.12
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-
-      - name: Build Android libbox
-        working-directory: sing-box
-        run: |
+          set -euo pipefail
+          make lib_install
+          export PATH="$(go env GOPATH)/bin:$PATH"
           go run ./cmd/internal/build_libbox -target android -platform android/arm64
+          test -s libbox.aar
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp libbox.aar "$GITHUB_WORKSPACE/dist/libbox-1.15.0-alpha.15-arm64.aar"
 
-      - name: Upload Android AAR files
-        uses: actions/upload-artifact@v4
+      - name: Validate AAR and write manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAR='dist/libbox-1.15.0-alpha.15-arm64.aar'
+          test -s "$AAR"
+          unzip -tq "$AAR"
+          unzip -Z1 "$AAR" | grep -Fxq 'classes.jar'
+          unzip -Z1 "$AAR" | grep -Fxq 'jni/arm64-v8a/libbox.so'
+          unzip -p "$AAR" classes.jar > "$RUNNER_TEMP/libbox-classes.jar"
+          jar tf "$RUNNER_TEMP/libbox-classes.jar" | grep -Fxq 'io/nekohasekai/libbox/Libbox.class'
+          AAR_SHA256="$(sha256sum "$AAR" | awk '{print $1}')"
+          GO_VERSION="$(go version | sed -E 's/^go version (go[0-9.]+).*/\1/')"
+          NDK_PATH="$ANDROID_HOME/ndk/28.0.13004108"
+          NDK_REVISION="$(sed -n 's/^Pkg.Revision = //p' "$NDK_PATH/source.properties")"
+          cat > dist/libbox-1.15.0-alpha.15-arm64.manifest.txt <<EOF
+          sing_box_version=1.15.0-alpha.15
+          sing_box_source_repository=SagerNet/sing-box
+          sing_box_source_commit=64417bc8e802367a2fb25edaddf6dee06bbed29c
+          go_version=$GO_VERSION
+          android_ndk=r28
+          android_ndk_revision=$NDK_REVISION
+          android_abi=arm64-v8a
+          aar_sha256=$AAR_SHA256
+          EOF
+          cat dist/libbox-1.15.0-alpha.15-arm64.manifest.txt
+
+      - name: Upload verified AAR and build manifest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact v4
         with:
-          name: kalani-libbox-1.15.0-alpha.13-arm64
+          name: kalani-libbox-1.15.0-alpha.15-arm64
           path: |
-            sing-box/libbox.aar
-            sing-box/libbox-legacy.aar
+            dist/libbox-1.15.0-alpha.15-arm64.aar
+            dist/libbox-1.15.0-alpha.15-arm64.manifest.txt
           if-no-files-found: error
+          compression-level: 0
           retention-days: 14
