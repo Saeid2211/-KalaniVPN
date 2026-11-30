@@ -39,6 +39,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # setup-android v3
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK platform and pinned NDK
         shell: bash
@@ -108,7 +110,7 @@ jobs:
           GO_VERSION="$(go version | sed -E 's/^go version (go[0-9.]+).*/\1/')"
           NDK_PATH="$ANDROID_HOME/ndk/28.0.13004108"
           NDK_REVISION="$(sed -n 's/^Pkg.Revision = //p' "$NDK_PATH/source.properties")"
-          cat > dist/libbox-1.15.0-alpha.15-arm64.manifest.txt <<EOF
+          cat > dist/libbox-1.15.0-alpha.15-arm64.manifest.txt <<EOF_MANIFEST
           sing_box_version=1.15.0-alpha.15
           sing_box_source_repository=SagerNet/sing-box
           sing_box_source_commit=64417bc8e802367a2fb25edaddf6dee06bbed29c
@@ -117,7 +119,7 @@ jobs:
           android_ndk_revision=$NDK_REVISION
           android_abi=arm64-v8a
           aar_sha256=$AAR_SHA256
-          EOF
+          EOF_MANIFEST
           cat dist/libbox-1.15.0-alpha.15-arm64.manifest.txt
 
       - name: Upload verified AAR and build manifest
