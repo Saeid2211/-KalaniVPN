@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '13,43 * * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Force a Pool refresh even when the current Pool is fresh"
+        required: false
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths:
@@ -22,7 +28,120 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  pool-freshness-check:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      should_run: ${{ steps.freshness.outputs.should_run }}
+    steps:
+      - name: Checkout current signed Pool
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Skip redundant backup dispatch when Pool is fresh and signed
+        id: freshness
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_REFRESH: ${{ inputs.force }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import base64
+          import json
+          import os
+          import subprocess
+          import tempfile
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          event = os.environ.get("EVENT_NAME", "")
+          force = os.environ.get("FORCE_REFRESH", "").strip().lower() == "true"
+
+          # Code changes and an explicit manual force always run the full collector.
+          if event == "push" or (event == "workflow_dispatch" and force):
+              print("should_run=true")
+              print("reason=forced")
+              raise SystemExit(0)
+
+          should_run = True
+          reason = "pool_missing_invalid_or_stale"
+          try:
+              pool_path = Path("server-pool/server-pool.json")
+              signature_path = Path("server-pool/server-pool.json.sig")
+              raw = pool_path.read_bytes()
+              doc = json.loads(raw.decode("utf-8"))
+
+              if doc.get("schema_version") != 1:
+                  raise ValueError("unsupported_schema")
+              engine = doc.get("engine") or {}
+              if engine.get("name") != "sing-box" or engine.get("version") != "1.15.0-alpha.15":
+                  raise ValueError("wrong_engine_version")
+              nodes = doc.get("nodes")
+              if not isinstance(nodes, list) or not nodes:
+                  raise ValueError("empty_nodes")
+
+              generated = datetime.fromisoformat(str(doc["generated_at"]).replace("Z", "+00:00"))
+              if generated.tzinfo is None:
+                  raise ValueError("naive_generated_at")
+              age_minutes = (datetime.now(timezone.utc) - generated.astimezone(timezone.utc)).total_seconds() / 60.0
+              max_age_minutes = int(doc.get("max_age_minutes", 0))
+              if max_age_minutes <= 0:
+                  raise ValueError("invalid_max_age")
+              freshness_window = min(20, max_age_minutes)
+
+              # A recent Pool suppresses only the backup/manual non-forced dispatch.
+              # A future timestamp is treated as invalid and triggers collection.
+              if not (0 <= age_minutes < freshness_window):
+                  raise ValueError("pool_not_fresh")
+
+              signature_text = signature_path.read_text(encoding="ascii").strip()
+              signature_der = base64.b64decode(signature_text, validate=True)
+              public_key_der = base64.b64decode(
+                  "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExcJitVyAY8vxJPunna+"
+                  "368tTSD1rGPFQG4/0WtxD5UTN/50TtuqiYvDiNf0c3eBYZxP2rfPgRZn0QxN431k8oQ==",
+                  validate=True,
+              )
+
+              with tempfile.TemporaryDirectory(prefix="kalani-pool-gate-") as temp_dir:
+                  temp = Path(temp_dir)
+                  key_der = temp / "pool-public.der"
+                  key_pem = temp / "pool-public.pem"
+                  sig_der = temp / "pool-signature.der"
+                  key_der.write_bytes(public_key_der)
+                  sig_der.write_bytes(signature_der)
+                  convert = subprocess.run(
+                      ["openssl", "pkey", "-pubin", "-inform", "DER", "-in", str(key_der), "-out", str(key_pem)],
+                      capture_output=True,
+                      text=True,
+                  )
+                  if convert.returncode != 0:
+                      raise ValueError("public_key_conversion_failed")
+                  verify = subprocess.run(
+                      ["openssl", "dgst", "-sha256", "-verify", str(key_pem), "-signature", str(sig_der), str(pool_path)],
+                      capture_output=True,
+                      text=True,
+                  )
+                  if verify.returncode != 0:
+                      raise ValueError("pool_signature_invalid")
+
+              should_run = False
+              reason = "recent_pool_signature_and_engine_valid"
+          except Exception as exc:
+              # Fail open to the collector, which itself validates candidates and signs
+              # only a fresh result. Never skip refresh on an uncertain state.
+              reason = "refresh_required_" + type(exc).__name__
+
+          print("should_run=" + str(should_run).lower())
+          print("reason=" + reason.replace(" ", "_")[:120])
+          print("pool_age_gate_minutes=" + str(freshness_window if not should_run else 20))
+          PY
+
   collect-and-verify:
+    needs: pool-freshness-check
+    if: ${{ needs.pool-freshness-check.outputs.should_run == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
