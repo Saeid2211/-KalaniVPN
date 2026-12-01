@@ -776,18 +776,47 @@ def test_candidate(index: int, candidate: dict[str, str], upload_payload: Path) 
                 ).encode("utf-8")
             ).hexdigest()[:20]
             outbound["tag"] = "kalani-" + fingerprint[:12]
+            # GEOIP_METADATA_ONLY: non-gating country label
+            # Country is assigned for per-country grouping only. GeoIP failure must
+            # never reject a node; the phone's real ping remains the admission gate.
+            proxy = f"socks5h://127.0.0.1:{port}"
             hint = str(candidate.get("hint", "")).strip().upper()
-            country = hint if re.fullmatch(r"[A-Z]{2}", hint) else "ZZ"
+            country = "ZZ"
+            exit_ip = None
+            country_source = "unknown"
+            try:
+                measured_country, measured_exit_ip, geo_error = verify_exit_country(proxy, temp_dir)
+                if isinstance(measured_country, str) and re.fullmatch(r"[A-Z]{2}", measured_country.upper()):
+                    country = measured_country.upper()
+                    exit_ip = measured_exit_ip
+                    country_source = "geoip"
+                elif re.fullmatch(r"[A-Z]{2}", hint):
+                    country = hint
+                    country_source = "source_hint"
+                if geo_error:
+                    print(
+                        f"COUNTRY_METADATA_FALLBACK reason={geo_error} source={country_source}",
+                        flush=True,
+                    )
+            except Exception as geo_exc:
+                if re.fullmatch(r"[A-Z]{2}", hint):
+                    country = hint
+                    country_source = "source_hint"
+                print(
+                    f"COUNTRY_METADATA_FALLBACK reason={type(geo_exc).__name__} source={country_source}",
+                    flush=True,
+                )
             return {
                 "id": fingerprint,
                 "country": country,
+                "country_source": country_source,
                 "protocol": protocol,
                 "server": str(outbound.get("server", "")),
                 "server_port": int(outbound.get("server_port", 0)),
                 "uri": candidate["uri"],
                 "outbound": outbound,
                 "source": candidate.get("source", "unknown"),
-                "exit_ip": None,
+                "exit_ip": exit_ip,
                 "status": "verified",
                 "tested_at": utc_now(),
                 "metrics": {

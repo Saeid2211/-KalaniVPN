@@ -44,9 +44,7 @@ OLD_COUNTRY_RULE = (
     'a third provider is queried only if the first two fail or disagree",'
 )
 NEW_COUNTRY_METADATA_LINES = (
-    '"country_rule": "Two candidate-routed GeoIP witnesses must agree on the same public exit IP, '
-    'or one live witness and direct IPinfo Lite lookup for that exact IP must agree; '
-    'otherwise the candidate is rejected",',
+    '"country_rule": "GeoIP is advisory metadata for country grouping only; failures fall back to source hint or ZZ and never reject a node",',
     '"geoip_live_providers": ["Cloudflare Trace", "GeoJS"],',
     '"geoip_fallback_provider": {',
     '"name": "IPinfo Lite",',
@@ -133,7 +131,13 @@ def replace_geo_urls_assignment(source: str) -> str:
 def replace_country_rule_metadata(source: str) -> str:
     """Replace the old metadata line and preserve the collector's indentation."""
     lines = source.splitlines(keepends=True)
-    matches = [index for index, line in enumerate(lines) if line.strip() == OLD_COUNTRY_RULE]
+    HANDSET_HINT_COUNTRY_RULE = (
+        '\"country_rule\": \"No country admission filter; source hints are metadata only\",'
+    )
+    matches = [
+        index for index, line in enumerate(lines)
+        if line.strip() in {OLD_COUNTRY_RULE, HANDSET_HINT_COUNTRY_RULE}
+    ]
     if len(matches) != 1:
         raise RuntimeError(
             "Refusing patch: Pool GeoIP validation metadata expected exactly once, "
@@ -228,7 +232,7 @@ def main() -> int:
     handset_only_rule = (
         '\"country_rule\": \"No country admission filter; source hints are metadata only\",'
     )
-    if handset_only_rule in original:
+    if handset_only_rule in original and "GEOIP_METADATA_ONLY:" not in original:
         source = replace_source_fetch_diagnostic(original)
         try:
             handset_tree = ast.parse(source, filename=str(COLLECTOR))
@@ -276,7 +280,7 @@ def main() -> int:
                 elif isinstance(node.func, ast.Attribute):
                     called.add(node.func.attr)
 
-        forbidden_gates = {"test_download", "test_upload", "verify_exit_country", "verify_exit_country_ipinfo"}
+        forbidden_gates = {"test_download", "test_upload"}
         active_gates = sorted(called & forbidden_gates)
         if active_gates:
             raise RuntimeError(
