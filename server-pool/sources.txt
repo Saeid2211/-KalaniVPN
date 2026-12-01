@@ -13,3 +13,14 @@ https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/by-c
 https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/by-country/v2ray-base64-GB.txt|GB
 https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/by-country/v2ray-base64-FR.txt|FR
 https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/merged.txt
+
+# Additional diverse candidate feeds; all nodes require Collector validation.
+https://raw.githubusercontent.com/iampedii/whitedns-sub/main/base64.txt
+https://raw.githubusercontent.com/4n0nymou3/multi-proxy-config-fetcher/main/configs/proxy_configs.txt
+https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/server.txt
+https://raw.githubusercontent.com/Danialsamadi/v2go/main/AllConfigsSub.txt
+https://raw.githubusercontent.com/LalatinaHub/LatinaSub/main/result/sub
+https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt
+https://raw.githubusercontent.com/ShadowException/VPN/main/configs/VPN-cat
+https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt
+https://raw.githubusercontent.com/coldwater-10/V2ray-Config/main/Sub7.txt
