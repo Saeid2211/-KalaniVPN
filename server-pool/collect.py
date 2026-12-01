@@ -39,7 +39,7 @@ SUPPORTED_OUTBOUNDS = {
 
 # Sampling targets only. These are not acceptance guarantees: a protocol is
 # published only if its candidate passes every validation and traffic test.
-# Slots are taken from the random remainder, so MAX_CANDIDATES never increases.
+# Every unique valid candidate is tested; protocol quotas only affect test order.
 PROTOCOL_QUOTAS = {
     "anytls": 2,
     "hysteria2": 2,
@@ -50,7 +50,6 @@ PROTOCOL_QUOTAS = {
 }
 PROTOCOL_ALIASES = {"ss": "shadowsocks", "hy2": "hysteria2"}
 
-MAX_CANDIDATES = int(os.environ.get("MAX_CANDIDATES", "120"))
 MAX_WORKERS = int(os.environ.get("MAX_WORKERS", "4"))
 MAX_PER_COUNTRY = 5
 DOWNLOAD_BYTES = 1_048_576
@@ -263,7 +262,7 @@ def collect_candidates(sources: list[tuple[str, str]], previous: list[dict[str, 
     for country in ALLOWED_COUNTRIES:
         rows = [item for item in hinted[country] if fingerprint_uri(item["uri"]) not in selected_hashes]
         random.shuffle(rows)
-        for item in rows[:10]:
+        for item in rows:
             key = fingerprint_uri(item["uri"])
             if key in selected_hashes:
                 continue
@@ -272,14 +271,14 @@ def collect_candidates(sources: list[tuple[str, str]], previous: list[dict[str, 
 
     # Reserve a small number of slots for less common protocols. A quota is a
     # sampling target, not a guarantee; missing protocol candidates are skipped.
-    # This runs before the random remainder, so the total stays <= MAX_CANDIDATES.
+    # This only prioritizes less common protocols; it does not discard candidates.
     selected_protocol_counts: dict[str, int] = defaultdict(int)
     for item in selected:
         selected_protocol_counts[protocol_for_candidate(item)] += 1
 
     for protocol, quota in PROTOCOL_QUOTAS.items():
         missing = max(0, quota - selected_protocol_counts[protocol])
-        if missing <= 0 or len(selected) >= MAX_CANDIDATES:
+        if missing <= 0:
             continue
 
         rows = [
@@ -290,8 +289,6 @@ def collect_candidates(sources: list[tuple[str, str]], previous: list[dict[str, 
         random.shuffle(rows)
 
         for item in rows[:missing]:
-            if len(selected) >= MAX_CANDIDATES:
-                break
             key = fingerprint_uri(item["uri"])
             if key in selected_hashes:
                 continue
@@ -299,11 +296,11 @@ def collect_candidates(sources: list[tuple[str, str]], previous: list[dict[str, 
             selected_hashes.add(key)
             selected_protocol_counts[protocol] += 1
 
-    # Fill the remaining capacity with all other candidates.
+    # Append every remaining unique candidate; no per-run test sample cap.
     remaining = [item for item in list(by_hash.values()) if fingerprint_uri(item["uri"]) not in selected_hashes]
     random.shuffle(remaining)
-    selected.extend(remaining[:max(0, MAX_CANDIDATES - len(selected))])
-    return selected[:MAX_CANDIDATES]
+    selected.extend(remaining)
+    return selected
 
 
 def make_template(path: Path) -> None:
@@ -890,7 +887,7 @@ def main() -> int:
     candidates = collect_candidates(sources, previous)
     print(
         f"Sources configured: {len(sources)}; previous pool: {len(previous)}; "
-        f"candidates selected: {len(candidates)}; max candidates: {MAX_CANDIDATES}"
+        f"candidates selected for full testing: {len(candidates)}; candidate cap: disabled"
     )
     if not candidates:
         print("No candidates available; preserving the existing pool.")

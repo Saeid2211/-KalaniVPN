@@ -143,7 +143,7 @@ jobs:
     needs: pool-freshness-check
     if: ${{ needs.pool-freshness-check.outputs.should_run == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 360
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
@@ -217,7 +217,6 @@ jobs:
 
       - name: Collect and test public candidates
         env:
-          MAX_CANDIDATES: '120'
           MAX_WORKERS: '4'
           SING_BOX_BIN: sing-box
           UNBOX_BIN: unbox
