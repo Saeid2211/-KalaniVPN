@@ -29,7 +29,7 @@ OUTPUT_FILE = ROOT / "server-pool.json"
 
 SING_BOX = os.environ.get("SING_BOX_BIN", "sing-box")
 UNBOX = os.environ.get("UNBOX_BIN", "unbox")
-ALLOWED_COUNTRIES = ("US", "DE", "NL", "GB", "FR")
+ALLOWED_COUNTRIES = ()
 SUPPORTED_SCHEMES = {
     "vless", "vmess", "trojan", "ss", "hysteria2", "hy2", "tuic", "anytls"
 }
@@ -51,11 +51,11 @@ PROTOCOL_QUOTAS = {
 PROTOCOL_ALIASES = {"ss": "shadowsocks", "hy2": "hysteria2"}
 
 MAX_WORKERS = int(os.environ.get("MAX_WORKERS", "4"))
-MAX_PER_COUNTRY = 5
+MAX_PER_COUNTRY = 100_000
 DOWNLOAD_BYTES = 1_048_576
 UPLOAD_BYTES = 262_144
-MIN_DOWNLOAD_BPS = 65_536       # 512 kbit/s sustained floor
-MIN_UPLOAD_BPS = 16_384         # 128 kbit/s sustained floor
+MIN_DOWNLOAD_BPS = 0
+MIN_UPLOAD_BPS = 0
 DOWNLOAD_URL = "https://speed.cloudflare.com/__down?bytes=1048576"
 UPLOAD_URL = "https://speed.cloudflare.com/__up"
 # The third independent provider is queried only when the first two fail or disagree.
@@ -102,9 +102,6 @@ def load_sources() -> list[tuple[str, str]]:
         url = url.strip()
         if not url.startswith("https://"):
             print("Skipping non-HTTPS source entry")
-            continue
-        if hint and hint not in ALLOWED_COUNTRIES:
-            print(f"Skipping invalid country sampling hint: {hint}")
             continue
         result.append((url, hint))
     return result
@@ -727,54 +724,41 @@ def score_node(download_bps: float, upload_bps: float, ttfb: float) -> float:
 
 
 def test_candidate(index: int, candidate: dict[str, str], upload_payload: Path) -> dict[str, Any] | None:
+    """Check parse/security/sing-box compatibility only; handset ping is decisive."""
     protocol_hint = protocol_for_candidate(candidate)
     candidate_label = f"candidate={index+1} protocol={protocol_hint}"
-
     with tempfile.TemporaryDirectory(prefix="kalani-node-") as work:
         temp_dir = Path(work)
         outbound, conversion_error = convert_one(candidate["uri"], temp_dir)
         if not outbound:
             print(f"REJECT {candidate_label} stage={conversion_error or 'conversion-failed'}", flush=True)
             return None
-
         protocol = str(outbound.get("type", protocol_hint)).lower()
         candidate_label = f"candidate={index+1} protocol={protocol}"
-        port = 20000 + index
+        port = 20000 + (index % 40000)
         config_path = temp_dir / "sing-box-test.json"
-        config_path.write_text(json.dumps(make_test_config(outbound, port), ensure_ascii=False), encoding="utf-8")
+        config_path.write_text(
+            json.dumps(make_test_config(outbound, port), ensure_ascii=False), encoding="utf-8"
+        )
+        process = None
         try:
             checked = subprocess.run(
                 [SING_BOX, "check", "-c", str(config_path)],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                timeout=8,
-                check=False,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                timeout=8, check=False,
             )
-        except subprocess.TimeoutExpired:
-            print(f"REJECT {candidate_label} stage=sing-box-config-check-timeout", flush=True)
-            return None
-        if checked.returncode != 0:
-            print(f"REJECT {candidate_label} stage=sing-box-config-check-exit-{checked.returncode}", flush=True)
-            return None
-
-        try:
+            if checked.returncode != 0:
+                print(f"REJECT {candidate_label} stage=sing-box-config-check", flush=True)
+                return None
             process = subprocess.Popen(
                 [SING_BOX, "run", "-c", str(config_path)],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 start_new_session=True,
             )
-        except Exception as exc:
-            print(f"REJECT {candidate_label} stage=sing-box-start-{type(exc).__name__.lower()}", flush=True)
-            return None
-
-        proxy = f"socks5h://127.0.0.1:{port}"
-        try:
             ready = False
             for _ in range(30):
                 if process.poll() is not None:
-                    print(f"REJECT {candidate_label} stage=sing-box-exited", flush=True)
-                    return None
+                    break
                 try:
                     with socket.create_connection(("127.0.0.1", port), timeout=0.25):
                         ready = True
@@ -782,70 +766,45 @@ def test_candidate(index: int, candidate: dict[str, str], upload_payload: Path) 
                 except OSError:
                     time.sleep(0.2)
             if not ready:
-                print(f"REJECT {candidate_label} stage=socks-not-ready", flush=True)
+                print(f"REJECT {candidate_label} stage=local-socks-not-ready", flush=True)
                 return None
 
-            country, exit_ip, geo_error = verify_exit_country(proxy, temp_dir)
-            if geo_error or country not in ALLOWED_COUNTRIES:
-                reason = geo_error or "country-not-allowed"
-                print(f"REJECT {candidate_label} stage={reason}", flush=True)
-                return None
-
-            downloads: list[dict[str, float]] = []
-            for round_no in (1, 2):
-                sample = test_download(proxy)
-                if not sample:
-                    print(f"REJECT {candidate_label} stage=download-round-{round_no}", flush=True)
-                    return None
-                downloads.append(sample)
-                time.sleep(0.5)
-
-            upload = test_upload(proxy, upload_payload)
-            if not upload:
-                print(f"REJECT {candidate_label} stage=upload", flush=True)
-                return None
-
-            median_download = statistics.median(item["bps"] for item in downloads)
-            median_ttfb = statistics.median(item["ttfb"] for item in downloads)
-            upload_bps = upload["bps"]
-            if median_download < MIN_DOWNLOAD_BPS or upload_bps < MIN_UPLOAD_BPS:
-                print(f"REJECT {candidate_label} stage=throughput-below-threshold", flush=True)
-                return None
-
-            server = outbound.get("server", "")
-            port_value = int(outbound.get("server_port", 0))
             fingerprint = hashlib.sha256(
-                json.dumps({key: value for key, value in outbound.items() if key != "tag"},
-                           sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+                json.dumps(
+                    {key: value for key, value in outbound.items() if key != "tag"},
+                    sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                ).encode("utf-8")
             ).hexdigest()[:20]
             outbound["tag"] = "kalani-" + fingerprint[:12]
+            hint = str(candidate.get("hint", "")).strip().upper()
+            country = hint if re.fullmatch(r"[A-Z]{2}", hint) else "ZZ"
             return {
                 "id": fingerprint,
                 "country": country,
                 "protocol": protocol,
-                "server": server,
-                "server_port": port_value,
+                "server": str(outbound.get("server", "")),
+                "server_port": int(outbound.get("server_port", 0)),
                 "uri": candidate["uri"],
                 "outbound": outbound,
                 "source": candidate.get("source", "unknown"),
-                "exit_ip": exit_ip,
+                "exit_ip": None,
                 "status": "verified",
                 "tested_at": utc_now(),
                 "metrics": {
-                    "download_mbps": round(median_download * 8 / 1_000_000, 3),
-                    "upload_mbps": round(upload_bps * 8 / 1_000_000, 3),
-                    "download_bytes_each_round": int(statistics.median(item["bytes"] for item in downloads)),
-                    "upload_bytes": int(upload["bytes"]),
-                    "ttfb_ms": round(median_ttfb * 1000, 1),
-                    "download_rounds_passed": 2,
-                    "score": score_node(median_download, upload_bps, median_ttfb),
+                    "download_mbps": 0.0,
+                    "upload_mbps": 0.0,
+                    "download_bytes_each_round": 0,
+                    "upload_bytes": 0,
+                    "ttfb_ms": 0.0,
+                    "download_rounds_passed": 0,
+                    "score": 0.0,
                 },
             }
         except Exception as exc:
-            print(f"REJECT {candidate_label} stage=exception-{type(exc).__name__.lower()}", flush=True)
+            print(f"REJECT {candidate_label} stage=compatibility-{type(exc).__name__.lower()}", flush=True)
             return None
         finally:
-            if process.poll() is None:
+            if process is not None and process.poll() is None:
                 process.terminate()
                 try:
                     process.wait(timeout=2)
@@ -853,31 +812,24 @@ def test_candidate(index: int, candidate: dict[str, str], upload_payload: Path) 
                     process.kill()
                     process.wait(timeout=2)
 
-
 def select_top(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return every unique compatible endpoint; phone-side ping sorts/adopts them."""
     selected: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for country in ALLOWED_COUNTRIES:
-        country_rows = [node for node in results if node["country"] == country]
-        country_rows.sort(
-            key=lambda node: (
-                node["metrics"]["score"],
-                node["metrics"]["download_mbps"],
-                node["metrics"]["upload_mbps"],
-                -node["metrics"]["ttfb_ms"],
-            ),
-            reverse=True,
-        )
-        for node in country_rows:
-            endpoint = f'{node["server"].lower()}:{node["server_port"]}'
-            if endpoint in seen:
-                continue
-            seen.add(endpoint)
-            selected.append(node)
-            if sum(1 for item in selected if item["country"] == country) >= MAX_PER_COUNTRY:
-                break
+    for node in results:
+        server = str(node.get("server", "")).strip().lower()
+        try:
+            port = int(node.get("server_port", 0))
+        except (TypeError, ValueError):
+            continue
+        if not server or not 1 <= port <= 65535:
+            continue
+        endpoint = f"{server}:{port}"
+        if endpoint in seen:
+            continue
+        seen.add(endpoint)
+        selected.append(node)
     return selected
-
 
 def main() -> int:
     require_binaries()
@@ -934,22 +886,22 @@ def main() -> int:
         "engine": {"name": "sing-box", "version": "1.15.0-alpha.15"},
         "validation": {
             "probe_runtime": "GitHub-hosted ubuntu-24.04",
-            "country_rule": "At least two independent GeoIP providers must agree; a third provider is queried only if the first two fail or disagree",
-            "transfer_test": "2 x 1 MiB HTTPS download and 1 x 256 KiB HTTPS upload through SOCKS5",
-            "download_minimum_mbps": round(MIN_DOWNLOAD_BPS * 8 / 1_000_000, 3),
-            "upload_minimum_mbps": round(MIN_UPLOAD_BPS * 8 / 1_000_000, 3),
+            "country_rule": "No country admission filter; source hints are metadata only",
+            "transfer_test": "Disabled; real handset ping is the only performance admission gate",
+            "download_minimum_mbps": 0.0,
+            "upload_minimum_mbps": 0.0,
             "target": "speed.cloudflare.com",
             "candidate_protocol_sample": dict(sorted(candidate_protocol_counts.items())),
             "protocol_sampling_quotas": PROTOCOL_QUOTAS,
             "anytls_support": "experimental-unbox-parser; authenticated TLS required; certificate-verification bypass candidates excluded before sampling",
             "candidate_prefilter": "Explicit insecure/skip-verification URI flags are excluded before protocol quotas; per-candidate rejection logs include protocol and stage but never URI credentials",
         },
-        "countries_allowed": list(ALLOWED_COUNTRIES),
-        "max_per_country": MAX_PER_COUNTRY,
+        "countries_allowed": [],
+        "max_per_country": 100000,
         "refresh_interval_minutes": 30,
         "max_age_minutes": 90,
         "country_counts": {country: sum(1 for node in selected if node["country"] == country)
-                           for country in ALLOWED_COUNTRIES},
+                            for country in sorted({node["country"] for node in selected})},
         "nodes": selected,
     }
 
@@ -957,8 +909,8 @@ def main() -> int:
     temporary_output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temporary_output.replace(OUTPUT_FILE)
     print("Pool published locally:", len(selected), "verified nodes")
-    for country in ALLOWED_COUNTRIES:
-        print(f" {country}: {payload['country_counts'][country]}")
+    for country, count in sorted(payload["country_counts"].items()):
+        print(f" {country}: {count}")
     return 0
 
 
