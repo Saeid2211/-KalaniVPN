@@ -224,6 +224,89 @@ def main() -> int:
     except SyntaxError as exc:
         raise RuntimeError(f"Refusing patch: original collector has invalid syntax: {exc}") from exc
 
+    # Handset-ping admission mode: GeoIP is metadata only and must never gate a node.
+    handset_only_rule = (
+        '\"country_rule\": \"No country admission filter; source hints are metadata only\",'
+    )
+    if handset_only_rule in original:
+        source = replace_source_fetch_diagnostic(original)
+        try:
+            handset_tree = ast.parse(source, filename=str(COLLECTOR))
+        except SyntaxError as exc:
+            raise RuntimeError(
+                f"Refusing handset-mode adapter: collector syntax invalid: {exc}"
+            ) from exc
+
+        assignments = {}
+        for node in handset_tree.body:
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Name):
+                        try:
+                            assignments[target.id] = ast.literal_eval(node.value)
+                        except Exception:
+                            pass
+
+        expected_values = {
+            "ALLOWED_COUNTRIES": (),
+            "MAX_PER_COUNTRY": 100_000,
+            "MIN_DOWNLOAD_BPS": 0,
+            "MIN_UPLOAD_BPS": 0,
+        }
+        for name, expected in expected_values.items():
+            if assignments.get(name) != expected:
+                raise RuntimeError(
+                    f"Refusing handset-mode adapter: {name} does not match {expected!r}"
+                )
+
+        candidate_functions = [
+            node for node in handset_tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == "test_candidate"
+        ]
+        if len(candidate_functions) != 1:
+            raise RuntimeError(
+                "Refusing handset-mode adapter: expected exactly one test_candidate function"
+            )
+
+        called = set()
+        for node in ast.walk(candidate_functions[0]):
+            if isinstance(node, ast.Call):
+                if isinstance(node.func, ast.Name):
+                    called.add(node.func.id)
+                elif isinstance(node.func, ast.Attribute):
+                    called.add(node.func.attr)
+
+        forbidden_gates = {"test_download", "test_upload", "verify_exit_country", "verify_exit_country_ipinfo"}
+        active_gates = sorted(called & forbidden_gates)
+        if active_gates:
+            raise RuntimeError(
+                "Refusing handset-mode adapter: performance/GeoIP admission calls remain: "
+                + ", ".join(active_gates)
+            )
+
+        selectors = [
+            node for node in handset_tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == "select_top"
+        ]
+        if len(selectors) != 1:
+            raise RuntimeError(
+                "Refusing handset-mode adapter: expected exactly one select_top function"
+            )
+        selector_names = {
+            node.id for node in ast.walk(selectors[0]) if isinstance(node, ast.Name)
+        }
+        if selector_names & {"ALLOWED_COUNTRIES", "MAX_PER_COUNTRY"}:
+            raise RuntimeError(
+                "Refusing handset-mode adapter: select_top still applies a country quota"
+            )
+
+        if source == original:
+            print("Handset-ping-only collector verified; GeoIP admission adapter skipped; no change needed.")
+        else:
+            atomic_write(COLLECTOR, source)
+            print("Handset-ping-only collector verified; GeoIP admission adapter skipped; safe source diagnostic applied.")
+        return 0
+
     source = original
     phase4_present = (
         IMPORT_LINE in source
