@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T03:11:20Z",
+  "generated_at": "2026-12-01T05:45:46Z",
   "engine": {
     "name": "sing-box",
     "version": "1.15.0-alpha.15"
@@ -26,11 +26,11 @@
     "target": "speed.cloudflare.com",
     "candidate_protocol_sample": {
       "anytls": 1,
-      "hysteria2": 4,
+      "hysteria2": 3,
       "shadowsocks": 30,
       "trojan": 12,
-      "vless": 66,
-      "vmess": 7
+      "vless": 71,
+      "vmess": 3
     },
     "protocol_sampling_quotas": {
       "anytls": 2,
@@ -62,6 +62,134 @@
   },
   "nodes": [
     {
+      "id": "cdcc7e6ff123c9353256",
+      "country": "US",
+      "protocol": "vless",
+      "server": "15.204.97.219",
+      "server_port": 23576,
+      "uri": "vless://48ff2b70-e180-582f-8866-d9a2edeed5f5@15.204.97.219:23576?security=reality&type=raw&packetEncoding=xudp&sni=fuck.rkn&fp=chrome&flow=xtls-rprx-vision&sid=01&pbk=1y5h2FGWKXTJ9xLPCqPo6Mw7RxoZzh6fGkEQKNxpZ3s&encryption=none#%F0%9F%87%BA%F0%9F%87%B8US_117%7C279KB%2Fs%7CC002-260622%20%5B55144ef4848c%5D",
+      "outbound": {
+        "type": "vless",
+        "tag": "kalani-cdcc7e6ff123",
+        "server": "15.204.97.219",
+        "server_port": 23576,
+        "uuid": "48ff2b70-e180-582f-8866-d9a2edeed5f5",
+        "flow": "xtls-rprx-vision",
+        "tls": {
+          "enabled": true,
+          "server_name": "fuck.rkn",
+          "utls": {
+            "enabled": true,
+            "fingerprint": "chrome"
+          },
+          "reality": {
+            "enabled": true,
+            "public_key": "1y5h2FGWKXTJ9xLPCqPo6Mw7RxoZzh6fGkEQKNxpZ3s",
+            "short_id": "01"
+          }
+        },
+        "packet_encoding": "xudp"
+      },
+      "source": "raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/merged.txt",
+      "exit_ip": "2604:2dc0:200:26db::",
+      "status": "verified",
+      "tested_at": "2026-12-01T05:45:26Z",
+      "metrics": {
+        "download_mbps": 61.064,
+        "upload_mbps": 21.966,
+        "download_bytes_each_round": 1048576,
+        "upload_bytes": 262144,
+        "ttfb_ms": 88.0,
+        "download_rounds_passed": 2,
+        "score": 99.65
+      }
+    },
+    {
+      "id": "1988c454f71058e6d581",
+      "country": "US",
+      "protocol": "vless",
+      "server": "ww13.levikogjgfdd.ir",
+      "server_port": 23576,
+      "uri": "vless://48ff2b70-e180-582f-8866-d9a2edeed5f5@ww13.levikogjgfdd.ir:23576?flow=xtls-rprx-vision&fp=chrome&pbk=1y5h2FGWKXTJ9xLPCqPo6Mw7RxoZzh6fGkEQKNxpZ3s&security=reality&sni=fuck.rkn&type=tcp#vless-1883552078",
+      "outbound": {
+        "type": "vless",
+        "tag": "kalani-1988c454f710",
+        "server": "ww13.levikogjgfdd.ir",
+        "server_port": 23576,
+        "uuid": "48ff2b70-e180-582f-8866-d9a2edeed5f5",
+        "flow": "xtls-rprx-vision",
+        "tls": {
+          "enabled": true,
+          "server_name": "fuck.rkn",
+          "utls": {
+            "enabled": true,
+            "fingerprint": "chrome"
+          },
+          "reality": {
+            "enabled": true,
+            "public_key": "1y5h2FGWKXTJ9xLPCqPo6Mw7RxoZzh6fGkEQKNxpZ3s"
+          }
+        },
+        "packet_encoding": "xudp"
+      },
+      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-US.txt",
+      "exit_ip": "2604:2dc0:200:26ce::",
+      "status": "verified",
+      "tested_at": "2026-12-01T05:44:31Z",
+      "metrics": {
+        "download_mbps": 57.773,
+        "upload_mbps": 20.409,
+        "download_bytes_each_round": 1048576,
+        "upload_bytes": 262144,
+        "ttfb_ms": 90.4,
+        "download_rounds_passed": 2,
+        "score": 99.64
+      }
+    },
+    {
+      "id": "7b9c2927bf8b9bbd52c0",
+      "country": "US",
+      "protocol": "vless",
+      "server": "38.145.220.193",
+      "server_port": 443,
+      "uri": "vless://07a4351f-f5c8-4739-b70a-f76c08c9c9a0@38.145.220.193:443?flow=xtls-rprx-vision&fp=chrome&pbk=vVI2d7f6Kor_qq5G9dj9Mgl3uzN0aN9EVndPbP3y5GY&security=reality&sid=446efed1ff571486&sni=www.cloudflare.com&type=raw#vless-2073542179",
+      "outbound": {
+        "type": "vless",
+        "tag": "kalani-7b9c2927bf8b",
+        "server": "38.145.220.193",
+        "server_port": 443,
+        "uuid": "07a4351f-f5c8-4739-b70a-f76c08c9c9a0",
+        "flow": "xtls-rprx-vision",
+        "tls": {
+          "enabled": true,
+          "server_name": "www.cloudflare.com",
+          "utls": {
+            "enabled": true,
+            "fingerprint": "chrome"
+          },
+          "reality": {
+            "enabled": true,
+            "public_key": "vVI2d7f6Kor_qq5G9dj9Mgl3uzN0aN9EVndPbP3y5GY",
+            "short_id": "446efed1ff571486"
+          }
+        },
+        "packet_encoding": "xudp"
+      },
+      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-US.txt",
+      "exit_ip": "38.145.220.193",
+      "status": "verified",
+      "tested_at": "2026-12-01T05:44:30Z",
+      "metrics": {
+        "download_mbps": 23.935,
+        "upload_mbps": 8.026,
+        "download_bytes_each_round": 1048576,
+        "upload_bytes": 262144,
+        "ttfb_ms": 170.5,
+        "download_rounds_passed": 2,
+        "score": 99.32
+      }
+    },
+    {
       "id": "2b7af95f1777c8fbb3b5",
       "country": "US",
       "protocol": "shadowsocks",
@@ -79,87 +207,15 @@
       "source": "previous-pool",
       "exit_ip": "37.19.198.243",
       "status": "verified",
-      "tested_at": "2026-12-01T03:09:50Z",
+      "tested_at": "2026-12-01T05:43:57Z",
       "metrics": {
-        "download_mbps": 51.504,
-        "upload_mbps": 33.032,
+        "download_mbps": 13.785,
+        "upload_mbps": 4.588,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 83.2,
+        "ttfb_ms": 232.3,
         "download_rounds_passed": 2,
-        "score": 99.67
-      }
-    },
-    {
-      "id": "210139a6492adc22e7e8",
-      "country": "US",
-      "protocol": "shadowsocks",
-      "server": "15.204.246.111",
-      "server_port": 5498,
-      "uri": "ss://YWVzLTI1Ni1nY206bEdxczk1UWtGSG8yTlY@15.204.246.111:5498#shadowsocks-1827147088",
-      "outbound": {
-        "type": "shadowsocks",
-        "tag": "kalani-210139a6492a",
-        "server": "15.204.246.111",
-        "server_port": 5498,
-        "method": "aes-256-gcm",
-        "password": "lGqs95QkFHo2NV"
-      },
-      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-US.txt",
-      "exit_ip": "15.204.246.111",
-      "status": "verified",
-      "tested_at": "2026-12-01T03:10:12Z",
-      "metrics": {
-        "download_mbps": 38.343,
-        "upload_mbps": 47.916,
-        "download_bytes_each_round": 1048576,
-        "upload_bytes": 262144,
-        "ttfb_ms": 89.4,
-        "download_rounds_passed": 2,
-        "score": 99.64
-      }
-    },
-    {
-      "id": "64474364f00046eadb25",
-      "country": "US",
-      "protocol": "vless",
-      "server": "169.40.42.163",
-      "server_port": 443,
-      "uri": "vless://d65cc14c-f53f-4fe2-b262-97856601319c@169.40.42.163:443?flow=xtls-rprx-vision&fp=ios&pbk=e2RLf57Li_-MDZGE9ss1BWPgP54mqRb5PfXhW2jcVVg&security=reality&sid=c39cc7310a&sni=yahoo.com&type=tcp#vless-1827162802",
-      "outbound": {
-        "type": "vless",
-        "tag": "kalani-64474364f000",
-        "server": "169.40.42.163",
-        "server_port": 443,
-        "uuid": "d65cc14c-f53f-4fe2-b262-97856601319c",
-        "flow": "xtls-rprx-vision",
-        "tls": {
-          "enabled": true,
-          "server_name": "yahoo.com",
-          "utls": {
-            "enabled": true,
-            "fingerprint": "ios"
-          },
-          "reality": {
-            "enabled": true,
-            "public_key": "e2RLf57Li_-MDZGE9ss1BWPgP54mqRb5PfXhW2jcVVg",
-            "short_id": "c39cc7310a"
-          }
-        },
-        "packet_encoding": "xudp"
-      },
-      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-US.txt",
-      "exit_ip": "162.120.69.88",
-      "status": "verified",
-      "tested_at": "2026-12-01T03:11:12Z",
-      "metrics": {
-        "download_mbps": 47.189,
-        "upload_mbps": 8.64,
-        "download_bytes_each_round": 1048576,
-        "upload_bytes": 262144,
-        "ttfb_ms": 132.8,
-        "download_rounds_passed": 2,
-        "score": 99.47
+        "score": 80.79
       }
     },
     {
@@ -180,58 +236,15 @@
       "source": "previous-pool",
       "exit_ip": "38.128.66.32",
       "status": "verified",
-      "tested_at": "2026-12-01T03:09:48Z",
+      "tested_at": "2026-12-01T05:43:58Z",
       "metrics": {
-        "download_mbps": 22.987,
-        "upload_mbps": 8.866,
+        "download_mbps": 16.483,
+        "upload_mbps": 1.34,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 134.2,
+        "ttfb_ms": 206.2,
         "download_rounds_passed": 2,
-        "score": 99.46
-      }
-    },
-    {
-      "id": "51e6b86c64c229560249",
-      "country": "US",
-      "protocol": "vless",
-      "server": "169.40.42.168",
-      "server_port": 443,
-      "uri": "vless://d65cc14c-f53f-4fe2-b262-97856601319c@169.40.42.168:443?flow=xtls-rprx-vision&fp=random&host=yahoo.com%2F%3Ftelegram---marambashi---marambashi---marambashi---marambashi&pbk=e2RLf57Li_-MDZGE9ss1BWPgP54mqRb5PfXhW2jcVVg&security=reality&sid=c39cc7310a&sni=yahoo.com&type=tcp#vless-2066681378",
-      "outbound": {
-        "type": "vless",
-        "tag": "kalani-51e6b86c64c2",
-        "server": "169.40.42.168",
-        "server_port": 443,
-        "uuid": "d65cc14c-f53f-4fe2-b262-97856601319c",
-        "flow": "xtls-rprx-vision",
-        "tls": {
-          "enabled": true,
-          "server_name": "yahoo.com",
-          "utls": {
-            "enabled": true,
-            "fingerprint": "random"
-          },
-          "reality": {
-            "enabled": true,
-            "public_key": "e2RLf57Li_-MDZGE9ss1BWPgP54mqRb5PfXhW2jcVVg",
-            "short_id": "c39cc7310a"
-          }
-        },
-        "packet_encoding": "xudp"
-      },
-      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-US.txt",
-      "exit_ip": "45.144.112.55",
-      "status": "verified",
-      "tested_at": "2026-12-01T03:11:02Z",
-      "metrics": {
-        "download_mbps": 42.656,
-        "upload_mbps": 12.789,
-        "download_bytes_each_round": 1048576,
-        "upload_bytes": 262144,
-        "ttfb_ms": 150.2,
-        "download_rounds_passed": 2,
-        "score": 99.4
+        "score": 78.36
       }
     },
     {
@@ -255,44 +268,15 @@
       "source": "previous-pool",
       "exit_ip": "48.102.130.17",
       "status": "verified",
-      "tested_at": "2026-12-01T03:09:53Z",
+      "tested_at": "2026-12-01T05:44:03Z",
       "metrics": {
-        "download_mbps": 17.749,
-        "upload_mbps": 3.799,
+        "download_mbps": 8.84,
+        "upload_mbps": 2.581,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 240.7,
+        "ttfb_ms": 975.1,
         "download_rounds_passed": 2,
-        "score": 85.91
-      }
-    },
-    {
-      "id": "9b82fc70a09208a06125",
-      "country": "DE",
-      "protocol": "shadowsocks",
-      "server": "18.135.15.16",
-      "server_port": 443,
-      "uri": "ss://MjAyMi1ibGFrZTMtY2hhY2hhMjAtcG9seTEzMDU6Q2cyRHc0T2hkQlpocWJlTzlaVEEzZy9Hay9BdnNyWVpHaEFKZUduUUl4ND0@18.135.15.16:443#shadowsocks-2076869933",
-      "outbound": {
-        "type": "shadowsocks",
-        "tag": "kalani-9b82fc70a092",
-        "server": "18.135.15.16",
-        "server_port": 443,
-        "method": "2022-blake3-chacha20-poly1305",
-        "password": "Cg2Dw4OhdBZhqbeO9ZTA3g/Gk/AvsrYZGhAJeGnQIx4="
-      },
-      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-DE.txt",
-      "exit_ip": "163.123.193.5",
-      "status": "verified",
-      "tested_at": "2026-12-01T03:11:03Z",
-      "metrics": {
-        "download_mbps": 9.125,
-        "upload_mbps": 3.308,
-        "download_bytes_each_round": 1048576,
-        "upload_bytes": 262144,
-        "ttfb_ms": 304.7,
-        "download_rounds_passed": 2,
-        "score": 60.48
+        "score": 54.55
       }
     },
     {
@@ -310,61 +294,80 @@
         "method": "chacha20-ietf-poly1305",
         "password": "SWBJ2eOCrLJkAAA"
       },
-      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-DE.txt",
+      "source": "previous-pool",
       "exit_ip": "136.176.66.100",
       "status": "verified",
-      "tested_at": "2026-12-01T03:10:21Z",
+      "tested_at": "2026-12-01T05:44:04Z",
       "metrics": {
-        "download_mbps": 8.756,
-        "upload_mbps": 3.426,
+        "download_mbps": 6.027,
+        "upload_mbps": 2.077,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 341.3,
+        "ttfb_ms": 520.6,
         "download_rounds_passed": 2,
-        "score": 59.44
+        "score": 45.13
       }
     },
     {
-      "id": "7c249197b818c1dc0608",
+      "id": "9b82fc70a09208a06125",
+      "country": "DE",
+      "protocol": "shadowsocks",
+      "server": "18.135.15.16",
+      "server_port": 443,
+      "uri": "ss://MjAyMi1ibGFrZTMtY2hhY2hhMjAtcG9seTEzMDU6Q2cyRHc0T2hkQlpocWJlTzlaVEEzZy9Hay9BdnNyWVpHaEFKZUduUUl4ND0@18.135.15.16:443#shadowsocks-2076869933",
+      "outbound": {
+        "type": "shadowsocks",
+        "tag": "kalani-9b82fc70a092",
+        "server": "18.135.15.16",
+        "server_port": 443,
+        "method": "2022-blake3-chacha20-poly1305",
+        "password": "Cg2Dw4OhdBZhqbeO9ZTA3g/Gk/AvsrYZGhAJeGnQIx4="
+      },
+      "source": "previous-pool",
+      "exit_ip": "163.123.193.5",
+      "status": "verified",
+      "tested_at": "2026-12-01T05:44:04Z",
+      "metrics": {
+        "download_mbps": 5.874,
+        "upload_mbps": 1.93,
+        "download_bytes_each_round": 1048576,
+        "upload_bytes": 262144,
+        "ttfb_ms": 511.1,
+        "download_rounds_passed": 2,
+        "score": 44.18
+      }
+    },
+    {
+      "id": "df5a8184d4d85bbf8e9d",
       "country": "DE",
       "protocol": "vless",
-      "server": "48.103.231.2",
+      "server": "216.106.187.170",
       "server_port": 443,
-      "uri": "vless://a346c521-7a7f-452b-9356-a4893feb5982@48.103.231.2:443?flow=xtls-rprx-vision&fp=chrome&pbk=FWitre1jinQR7qz5HQ0q2Q4Gg9xA9B0SyizCziN7Ch0&security=reality&sid=457fab2ac885dbe0&sni=ee1-r.bankai.party&type=tcp#vless-2062822421",
+      "uri": "vless://03fcc618-b93d-6796-6aed-8a38c975d581@216.106.187.170:443?security=tls&sni=kuruish.org&type=tcp#vless-2074130213",
       "outbound": {
         "type": "vless",
-        "tag": "kalani-7c249197b818",
-        "server": "48.103.231.2",
+        "tag": "kalani-df5a8184d4d8",
+        "server": "216.106.187.170",
         "server_port": 443,
-        "uuid": "a346c521-7a7f-452b-9356-a4893feb5982",
-        "flow": "xtls-rprx-vision",
+        "uuid": "03fcc618-b93d-6796-6aed-8a38c975d581",
         "tls": {
           "enabled": true,
-          "server_name": "ee1-r.bankai.party",
-          "utls": {
-            "enabled": true,
-            "fingerprint": "chrome"
-          },
-          "reality": {
-            "enabled": true,
-            "public_key": "FWitre1jinQR7qz5HQ0q2Q4Gg9xA9B0SyizCziN7Ch0",
-            "short_id": "457fab2ac885dbe0"
-          }
+          "server_name": "kuruish.org"
         },
         "packet_encoding": "xudp"
       },
       "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-DE.txt",
-      "exit_ip": "48.103.231.2",
+      "exit_ip": "216.106.187.60",
       "status": "verified",
-      "tested_at": "2026-12-01T03:10:19Z",
+      "tested_at": "2026-12-01T05:44:43Z",
       "metrics": {
-        "download_mbps": 8.091,
-        "upload_mbps": 2.331,
+        "download_mbps": 5.657,
+        "upload_mbps": 1.812,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 415.7,
+        "ttfb_ms": 626.3,
         "download_rounds_passed": 2,
-        "score": 53.44
+        "score": 42.6
       }
     },
     {
@@ -395,50 +398,66 @@
         },
         "packet_encoding": "xudp"
       },
-      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-DE.txt",
+      "source": "previous-pool",
       "exit_ip": "91.107.185.86",
       "status": "verified",
-      "tested_at": "2026-12-01T03:10:21Z",
+      "tested_at": "2026-12-01T05:44:11Z",
       "metrics": {
-        "download_mbps": 7.614,
-        "upload_mbps": 2.469,
+        "download_mbps": 5.384,
+        "upload_mbps": 1.599,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 464.6,
+        "ttfb_ms": 703.0,
         "download_rounds_passed": 2,
-        "score": 52.03
+        "score": 40.69
       }
     },
     {
-      "id": "f94e988255f45edfcee8",
+      "id": "b1ea33042ab7b6b2d932",
       "country": "NL",
-      "protocol": "hysteria2",
-      "server": "50.7.38.243",
+      "protocol": "vless",
+      "server": "195.206.235.36",
       "server_port": 443,
-      "uri": "hysteria2://d4ca9415f0eac7897472e1e5b86d2e96@50.7.38.243:443?sni=promo.betust.net#%F0%9F%87%B3%F0%9F%87%B1NL_34%7C3.2MB%2Fs%7CA001-260618%20%5B54448850fd51%5D",
+      "uri": "vless://e894c08a-fecc-46f5-bf03-c95d0274c79d@195.206.235.36:443?fp=firefox&pbk=LMiO1b7zVtDlfq-UTMF5kH-t7ZSpSXFZtfHyzpuaakw&security=reality&serviceName=380e705f175f&sid=95ce98cc858148a4&sni=daa46eg.nl1.h1clayd.click&type=grpc#vless-2074964693",
       "outbound": {
-        "type": "hysteria2",
-        "tag": "kalani-f94e988255f4",
-        "server": "50.7.38.243",
+        "type": "vless",
+        "tag": "kalani-b1ea33042ab7",
+        "server": "195.206.235.36",
         "server_port": 443,
-        "password": "d4ca9415f0eac7897472e1e5b86d2e96",
+        "uuid": "e894c08a-fecc-46f5-bf03-c95d0274c79d",
         "tls": {
           "enabled": true,
-          "server_name": "promo.betust.net"
-        }
+          "server_name": "daa46eg.nl1.h1clayd.click",
+          "utls": {
+            "enabled": true,
+            "fingerprint": "firefox"
+          },
+          "reality": {
+            "enabled": true,
+            "public_key": "LMiO1b7zVtDlfq-UTMF5kH-t7ZSpSXFZtfHyzpuaakw",
+            "short_id": "95ce98cc858148a4"
+          }
+        },
+        "transport": {
+          "type": "grpc",
+          "service_name": "380e705f175f",
+          "idle_timeout": "15s",
+          "ping_timeout": "15s"
+        },
+        "packet_encoding": "xudp"
       },
-      "source": "previous-pool",
-      "exit_ip": "50.7.95.228",
+      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-NL.txt",
+      "exit_ip": "164.37.224.229",
       "status": "verified",
-      "tested_at": "2026-12-01T03:09:56Z",
+      "tested_at": "2026-12-01T05:44:45Z",
       "metrics": {
-        "download_mbps": 21.376,
-        "upload_mbps": 4.689,
+        "download_mbps": 13.4,
+        "upload_mbps": 2.861,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 198.4,
+        "ttfb_ms": 337.9,
         "download_rounds_passed": 2,
-        "score": 88.86
+        "score": 73.65
       }
     },
     {
@@ -462,15 +481,47 @@
       "source": "previous-pool",
       "exit_ip": "50.7.95.228",
       "status": "verified",
-      "tested_at": "2026-12-01T03:09:57Z",
+      "tested_at": "2026-12-01T05:44:09Z",
       "metrics": {
-        "download_mbps": 21.127,
-        "upload_mbps": 4.644,
+        "download_mbps": 12.224,
+        "upload_mbps": 2.721,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 199.8,
+        "ttfb_ms": 344.8,
         "download_rounds_passed": 2,
-        "score": 88.71
+        "score": 69.14
+      }
+    },
+    {
+      "id": "f94e988255f45edfcee8",
+      "country": "NL",
+      "protocol": "hysteria2",
+      "server": "50.7.38.243",
+      "server_port": 443,
+      "uri": "hysteria2://d4ca9415f0eac7897472e1e5b86d2e96@50.7.38.243:443?sni=promo.betust.net#%F0%9F%87%B3%F0%9F%87%B1NL_34%7C3.2MB%2Fs%7CA001-260618%20%5B54448850fd51%5D",
+      "outbound": {
+        "type": "hysteria2",
+        "tag": "kalani-f94e988255f4",
+        "server": "50.7.38.243",
+        "server_port": 443,
+        "password": "d4ca9415f0eac7897472e1e5b86d2e96",
+        "tls": {
+          "enabled": true,
+          "server_name": "promo.betust.net"
+        }
+      },
+      "source": "previous-pool",
+      "exit_ip": "50.7.95.228",
+      "status": "verified",
+      "tested_at": "2026-12-01T05:44:08Z",
+      "metrics": {
+        "download_mbps": 11.963,
+        "upload_mbps": 2.735,
+        "download_bytes_each_round": 1048576,
+        "upload_bytes": 262144,
+        "ttfb_ms": 348.1,
+        "download_rounds_passed": 2,
+        "score": 68.28
       }
     },
     {
@@ -507,76 +558,47 @@
         },
         "packet_encoding": "xudp"
       },
-      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-NL.txt",
+      "source": "previous-pool",
       "exit_ip": "164.37.224.229",
       "status": "verified",
-      "tested_at": "2026-12-01T03:10:34Z",
+      "tested_at": "2026-12-01T05:44:14Z",
       "metrics": {
-        "download_mbps": 14.621,
-        "upload_mbps": 3.923,
+        "download_mbps": 9.951,
+        "upload_mbps": 2.245,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 285.4,
+        "ttfb_ms": 425.5,
         "download_rounds_passed": 2,
-        "score": 81.38
+        "score": 59.52
       }
     },
     {
-      "id": "0ea7f58354862daea7e8",
+      "id": "315fb9c64e1c08ae4043",
       "country": "NL",
       "protocol": "shadowsocks",
-      "server": "82.38.31.203",
+      "server": "82.38.31.47",
       "server_port": 8080,
-      "uri": "ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTprMWRCT21PQjRvcWk3VW1wMzdhMWJR@82.38.31.203:8080#shadowsocks-1827146683",
+      "uri": "ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTpvWklvQTY5UTh5aGNRVjhrYTNQYTNB@82.38.31.47:8080#shadowsocks-1827146385",
       "outbound": {
         "type": "shadowsocks",
-        "tag": "kalani-0ea7f5835486",
-        "server": "82.38.31.203",
+        "tag": "kalani-315fb9c64e1c",
+        "server": "82.38.31.47",
         "server_port": 8080,
         "method": "chacha20-ietf-poly1305",
-        "password": "k1dBOmOB4oqi7Ump37a1bQ"
+        "password": "oZIoA69Q8yhcQV8ka3Pa3A"
       },
-      "source": "previous-pool",
-      "exit_ip": "193.29.139.171",
+      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-NL.txt",
+      "exit_ip": "193.29.139.219",
       "status": "verified",
-      "tested_at": "2026-12-01T03:10:01Z",
+      "tested_at": "2026-12-01T05:44:42Z",
       "metrics": {
-        "download_mbps": 9.72,
-        "upload_mbps": 3.357,
+        "download_mbps": 5.97,
+        "upload_mbps": 1.913,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 288.2,
+        "ttfb_ms": 487.8,
         "download_rounds_passed": 2,
-        "score": 62.75
-      }
-    },
-    {
-      "id": "3f19121471fbfd4ec25e",
-      "country": "NL",
-      "protocol": "shadowsocks",
-      "server": "82.38.31.205",
-      "server_port": 8080,
-      "uri": "ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTprMWRCT21PQjRvcWk3VW1wMzdhMWJR@82.38.31.205:8080#shadowsocks-1827146686",
-      "outbound": {
-        "type": "shadowsocks",
-        "tag": "kalani-3f19121471fb",
-        "server": "82.38.31.205",
-        "server_port": 8080,
-        "method": "chacha20-ietf-poly1305",
-        "password": "k1dBOmOB4oqi7Ump37a1bQ"
-      },
-      "source": "previous-pool",
-      "exit_ip": "193.29.139.171",
-      "status": "verified",
-      "tested_at": "2026-12-01T03:10:00Z",
-      "metrics": {
-        "download_mbps": 9.659,
-        "upload_mbps": 3.386,
-        "download_bytes_each_round": 1048576,
-        "upload_bytes": 262144,
-        "ttfb_ms": 298.8,
-        "download_rounds_passed": 2,
-        "score": 62.59
+        "score": 44.55
       }
     },
     {
@@ -597,87 +619,73 @@
       "source": "previous-pool",
       "exit_ip": "66.163.117.141",
       "status": "verified",
-      "tested_at": "2026-12-01T03:10:03Z",
+      "tested_at": "2026-12-01T05:44:16Z",
       "metrics": {
-        "download_mbps": 10.524,
-        "upload_mbps": 3.875,
+        "download_mbps": 8.291,
+        "upload_mbps": 2.068,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 307.2,
+        "ttfb_ms": 516.5,
         "download_rounds_passed": 2,
-        "score": 67.06
+        "score": 52.9
       }
     },
     {
-      "id": "70942839b441d50c0689",
+      "id": "6a6453f6a4852e95d4a6",
       "country": "GB",
       "protocol": "shadowsocks",
-      "server": "38.114.120.221",
+      "server": "185.176.206.9",
       "server_port": 19999,
-      "uri": "ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@38.114.120.221:19999#shadowsocks-1959048527",
+      "uri": "ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@185.176.206.9:19999#shadowsocks-1875022976",
       "outbound": {
         "type": "shadowsocks",
-        "tag": "kalani-70942839b441",
-        "server": "38.114.120.221",
+        "tag": "kalani-6a6453f6a485",
+        "server": "185.176.206.9",
         "server_port": 19999,
         "method": "aes-256-gcm",
         "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
       },
-      "source": "previous-pool",
-      "exit_ip": "38.114.120.221",
+      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-GB.txt",
+      "exit_ip": "185.176.206.133",
       "status": "verified",
-      "tested_at": "2026-12-01T03:10:04Z",
+      "tested_at": "2026-12-01T05:45:05Z",
       "metrics": {
-        "download_mbps": 9.996,
-        "upload_mbps": 3.329,
+        "download_mbps": 6.205,
+        "upload_mbps": 2.08,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 288.7,
+        "ttfb_ms": 476.9,
         "download_rounds_passed": 2,
-        "score": 63.61
+        "score": 45.92
       }
     },
     {
-      "id": "f50472dcd7054847349e",
+      "id": "a5ffb8806abeac513374",
       "country": "GB",
-      "protocol": "vless",
-      "server": "136.176.68.34",
-      "server_port": 443,
-      "uri": "vless://dbf3f074-3b18-43f3-b82a-debd8c879c69@136.176.68.34:443?flow=xtls-rprx-vision&fp=random&pbk=Jcm0TjP_kw-KmJoiG5EGyY5sQ9RGeqlX9Ajd3ZCnSAo&security=reality&sid=a6040129ad7f4b74&sni=www.apple.com&type=tcp#vless-2074160702",
+      "protocol": "shadowsocks",
+      "server": "142.202.51.22",
+      "server_port": 19999,
+      "uri": "ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@142.202.51.22:19999#shadowsocks-1959047520",
       "outbound": {
-        "type": "vless",
-        "tag": "kalani-f50472dcd705",
-        "server": "136.176.68.34",
-        "server_port": 443,
-        "uuid": "dbf3f074-3b18-43f3-b82a-debd8c879c69",
-        "flow": "xtls-rprx-vision",
-        "tls": {
-          "enabled": true,
-          "server_name": "www.apple.com",
-          "utls": {
-            "enabled": true,
-            "fingerprint": "random"
-          },
-          "reality": {
-            "enabled": true,
-            "public_key": "Jcm0TjP_kw-KmJoiG5EGyY5sQ9RGeqlX9Ajd3ZCnSAo",
-            "short_id": "a6040129ad7f4b74"
-          }
-        },
-        "packet_encoding": "xudp"
+        "type": "shadowsocks",
+        "tag": "kalani-a5ffb8806abe",
+        "server": "142.202.51.22",
+        "server_port": 19999,
+        "method": "aes-256-gcm",
+        "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
       },
-      "source": "previous-pool",
-      "exit_ip": "136.176.68.34",
+      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-GB.txt",
+      "exit_ip": "142.202.51.22",
       "status": "verified",
-      "tested_at": "2026-12-01T03:10:05Z",
+      "tested_at": "2026-12-01T05:45:07Z",
       "metrics": {
-        "download_mbps": 9.407,
-        "upload_mbps": 3.3,
+        "download_mbps": 6.344,
+        "upload_mbps": 1.783,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 355.0,
+        "ttfb_ms": 466.5,
         "download_rounds_passed": 2,
-        "score": 61.23
+        "score": 45.51
       }
     },
     {
@@ -698,105 +706,44 @@
       "source": "previous-pool",
       "exit_ip": "2001:41d0:800:3e81::",
       "status": "verified",
-      "tested_at": "2026-12-01T03:10:06Z",
+      "tested_at": "2026-12-01T05:44:21Z",
       "metrics": {
-        "download_mbps": 8.962,
-        "upload_mbps": 3.514,
+        "download_mbps": 6.109,
+        "upload_mbps": 2.105,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 285.4,
+        "ttfb_ms": 522.2,
         "download_rounds_passed": 2,
-        "score": 60.65
+        "score": 45.49
       }
     },
     {
-      "id": "24aeb4e80a2d075967f1",
+      "id": "70942839b441d50c0689",
       "country": "GB",
-      "protocol": "vless",
-      "server": "51.89.194.151",
-      "server_port": 2053,
-      "uri": "vless://7a321450-69a3-4fe5-b347-ad2169e5d284@51.89.194.151:2053?fp=firefox&pbk=OZR8SI6JUFl7nNcJHJb9gMFs_l9so3FRoYVHGNE9MFA&security=reality&sid=c36042c276917a43&sni=www.apple.com&type=tcp#vless-2074057588",
+      "protocol": "shadowsocks",
+      "server": "38.114.120.221",
+      "server_port": 19999,
+      "uri": "ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@38.114.120.221:19999#shadowsocks-1959048527",
       "outbound": {
-        "type": "vless",
-        "tag": "kalani-24aeb4e80a2d",
-        "server": "51.89.194.151",
-        "server_port": 2053,
-        "uuid": "7a321450-69a3-4fe5-b347-ad2169e5d284",
-        "tls": {
-          "enabled": true,
-          "server_name": "www.apple.com",
-          "utls": {
-            "enabled": true,
-            "fingerprint": "firefox"
-          },
-          "reality": {
-            "enabled": true,
-            "public_key": "OZR8SI6JUFl7nNcJHJb9gMFs_l9so3FRoYVHGNE9MFA",
-            "short_id": "c36042c276917a43"
-          }
-        },
-        "packet_encoding": "xudp"
+        "type": "shadowsocks",
+        "tag": "kalani-70942839b441",
+        "server": "38.114.120.221",
+        "server_port": 19999,
+        "method": "aes-256-gcm",
+        "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
       },
-      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-GB.txt",
-      "exit_ip": "51.89.194.151",
+      "source": "previous-pool",
+      "exit_ip": "38.114.120.221",
       "status": "verified",
-      "tested_at": "2026-12-01T03:10:40Z",
+      "tested_at": "2026-12-01T05:44:20Z",
       "metrics": {
-        "download_mbps": 9.334,
-        "upload_mbps": 3.079,
+        "download_mbps": 6.304,
+        "upload_mbps": 1.778,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 372.2,
+        "ttfb_ms": 482.2,
         "download_rounds_passed": 2,
-        "score": 60.22
-      }
-    },
-    {
-      "id": "1a5cf5c49577a0113de0",
-      "country": "FR",
-      "protocol": "vless",
-      "server": "152.228.139.33",
-      "server_port": 51671,
-      "uri": "vless://75cc7568-abb0-46a8-88be-8137d3c647d4@152.228.139.33:51671?fp=firefox&pbk=-5PowNUY37Pi01YKO9fjRTrum1m_9n6XauaPDpmOJzU&security=reality&serviceName=grpc_common3&sid=2fed44d8c59f7e71&sni=www.sony.com&type=grpc#vless-1831093772",
-      "outbound": {
-        "type": "vless",
-        "tag": "kalani-1a5cf5c49577",
-        "server": "152.228.139.33",
-        "server_port": 51671,
-        "uuid": "75cc7568-abb0-46a8-88be-8137d3c647d4",
-        "tls": {
-          "enabled": true,
-          "server_name": "www.sony.com",
-          "utls": {
-            "enabled": true,
-            "fingerprint": "firefox"
-          },
-          "reality": {
-            "enabled": true,
-            "public_key": "-5PowNUY37Pi01YKO9fjRTrum1m_9n6XauaPDpmOJzU",
-            "short_id": "2fed44d8c59f7e71"
-          }
-        },
-        "transport": {
-          "type": "grpc",
-          "service_name": "grpc_common3",
-          "idle_timeout": "15s",
-          "ping_timeout": "15s"
-        },
-        "packet_encoding": "xudp"
-      },
-      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-FR.txt",
-      "exit_ip": "152.228.139.33",
-      "status": "verified",
-      "tested_at": "2026-12-01T03:10:42Z",
-      "metrics": {
-        "download_mbps": 17.517,
-        "upload_mbps": 4.26,
-        "download_bytes_each_round": 1048576,
-        "upload_bytes": 262144,
-        "ttfb_ms": 243.6,
-        "download_rounds_passed": 2,
-        "score": 87.34
+        "score": 45.3
       }
     },
     {
@@ -833,61 +780,95 @@
         },
         "packet_encoding": "xudp"
       },
-      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-FR.txt",
+      "source": "previous-pool",
       "exit_ip": "152.228.139.33",
       "status": "verified",
-      "tested_at": "2026-12-01T03:10:45Z",
+      "tested_at": "2026-12-01T05:44:26Z",
       "metrics": {
-        "download_mbps": 16.102,
-        "upload_mbps": 4.242,
+        "download_mbps": 11.807,
+        "upload_mbps": 2.607,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 251.0,
+        "ttfb_ms": 352.7,
         "download_rounds_passed": 2,
-        "score": 87.25
+        "score": 67.32
       }
     },
     {
-      "id": "f492268340b3b364085c",
+      "id": "86f8852f29bb85fb9ae7",
       "country": "FR",
       "protocol": "vless",
-      "server": "62.210.91.10",
-      "server_port": 23576,
-      "uri": "vless://48ff2b70-e180-582f-8866-d9a2edeed5f5@62.210.91.10:23576?flow=xtls-rprx-vision&fp=chrome&pbk=1y5h2FGWKXTJ9xLPCqPo6Mw7RxoZzh6fGkEQKNxpZ3s&security=reality&sid=01&sni=fuck.rkn&type=tcp#vless-1853341185",
+      "server": "152.228.139.33",
+      "server_port": 51671,
+      "uri": "vless://75cc7568-abb0-46a8-88be-8137d3c647d4@152.228.139.33:51671?pbk=-5PowNUY37Pi01YKO9fjRTrum1m_9n6XauaPDpmOJzU&security=reality&serviceName=grpc_common3&sid=2fed44d8c59f7e71&sni=www.sony.com&type=grpc#vless-1827531794",
       "outbound": {
         "type": "vless",
-        "tag": "kalani-f492268340b3",
-        "server": "62.210.91.10",
-        "server_port": 23576,
-        "uuid": "48ff2b70-e180-582f-8866-d9a2edeed5f5",
-        "flow": "xtls-rprx-vision",
+        "tag": "kalani-86f8852f29bb",
+        "server": "152.228.139.33",
+        "server_port": 51671,
+        "uuid": "75cc7568-abb0-46a8-88be-8137d3c647d4",
         "tls": {
           "enabled": true,
-          "server_name": "fuck.rkn",
+          "server_name": "www.sony.com",
           "utls": {
             "enabled": true,
-            "fingerprint": "chrome"
+            "fingerprint": "randomized"
           },
           "reality": {
             "enabled": true,
-            "public_key": "1y5h2FGWKXTJ9xLPCqPo6Mw7RxoZzh6fGkEQKNxpZ3s",
-            "short_id": "01"
+            "public_key": "-5PowNUY37Pi01YKO9fjRTrum1m_9n6XauaPDpmOJzU",
+            "short_id": "2fed44d8c59f7e71"
           }
+        },
+        "transport": {
+          "type": "grpc",
+          "service_name": "grpc_common3",
+          "idle_timeout": "15s",
+          "ping_timeout": "15s"
         },
         "packet_encoding": "xudp"
       },
-      "source": "previous-pool",
-      "exit_ip": "62.210.91.10",
+      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-FR.txt",
+      "exit_ip": "152.228.139.33",
       "status": "verified",
-      "tested_at": "2026-12-01T03:10:12Z",
+      "tested_at": "2026-12-01T05:45:21Z",
       "metrics": {
-        "download_mbps": 9.954,
-        "upload_mbps": 3.212,
+        "download_mbps": 11.092,
+        "upload_mbps": 2.763,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 367.6,
+        "ttfb_ms": 386.4,
         "download_rounds_passed": 2,
-        "score": 62.78
+        "score": 65.22
+      }
+    },
+    {
+      "id": "adcdac1db02fb8744c68",
+      "country": "FR",
+      "protocol": "shadowsocks",
+      "server": "79.137.99.183",
+      "server_port": 19999,
+      "uri": "ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@79.137.99.183:19999#shadowsocks-1959071401",
+      "outbound": {
+        "type": "shadowsocks",
+        "tag": "kalani-adcdac1db02f",
+        "server": "79.137.99.183",
+        "server_port": 19999,
+        "method": "aes-256-gcm",
+        "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
+      },
+      "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-FR.txt",
+      "exit_ip": "2001:41d0:250:b700::",
+      "status": "verified",
+      "tested_at": "2026-12-01T05:45:18Z",
+      "metrics": {
+        "download_mbps": 6.005,
+        "upload_mbps": 1.802,
+        "download_bytes_each_round": 1048576,
+        "upload_bytes": 262144,
+        "ttfb_ms": 507.8,
+        "download_rounds_passed": 2,
+        "score": 44.24
       }
     },
     {
@@ -908,58 +889,48 @@
       "source": "previous-pool",
       "exit_ip": "23.162.152.22",
       "status": "verified",
-      "tested_at": "2026-12-01T03:10:10Z",
+      "tested_at": "2026-12-01T05:44:29Z",
       "metrics": {
-        "download_mbps": 9.351,
-        "upload_mbps": 3.043,
+        "download_mbps": 6.018,
+        "upload_mbps": 1.73,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 303.3,
+        "ttfb_ms": 498.7,
         "download_rounds_passed": 2,
-        "score": 60.44
+        "score": 44.1
       }
     },
     {
-      "id": "22f5b5eff2723da81926",
+      "id": "d76a9e60919ebdec7e5d",
       "country": "FR",
       "protocol": "vless",
-      "server": "167.17.64.176",
-      "server_port": 52014,
-      "uri": "vless://652c1a22-1b2a-42f0-8b01-16de5ca99da3@167.17.64.176:52014?flow=xtls-rprx-vision&fp=random&pbk=JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s&security=reality&sid=d4b7e8c1a9f2b3e5&sni=cloudflare.com&type=tcp#vless-2008695937",
+      "server": "45.80.215.8",
+      "server_port": 443,
+      "uri": "vless://03fcc618-b93d-6796-6aed-8a38c975d581@45.80.215.8:443?security=tls&sni=kuruish.org&type=tcp#vless-2074570603",
       "outbound": {
         "type": "vless",
-        "tag": "kalani-22f5b5eff272",
-        "server": "167.17.64.176",
-        "server_port": 52014,
-        "uuid": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
-        "flow": "xtls-rprx-vision",
+        "tag": "kalani-d76a9e60919e",
+        "server": "45.80.215.8",
+        "server_port": 443,
+        "uuid": "03fcc618-b93d-6796-6aed-8a38c975d581",
         "tls": {
           "enabled": true,
-          "server_name": "cloudflare.com",
-          "utls": {
-            "enabled": true,
-            "fingerprint": "random"
-          },
-          "reality": {
-            "enabled": true,
-            "public_key": "JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s",
-            "short_id": "d4b7e8c1a9f2b3e5"
-          }
+          "server_name": "kuruish.org"
         },
         "packet_encoding": "xudp"
       },
       "source": "raw.githubusercontent.comtions/main/output/by-country/v2ray-base64-FR.txt",
-      "exit_ip": "167.17.64.176",
+      "exit_ip": "45.80.215.8",
       "status": "verified",
-      "tested_at": "2026-12-01T03:10:45Z",
+      "tested_at": "2026-12-01T05:45:17Z",
       "metrics": {
-        "download_mbps": 9.087,
-        "upload_mbps": 2.731,
+        "download_mbps": 5.551,
+        "upload_mbps": 1.856,
         "download_bytes_each_round": 1048576,
         "upload_bytes": 262144,
-        "ttfb_ms": 403.9,
+        "ttfb_ms": 635.3,
         "download_rounds_passed": 2,
-        "score": 58.15
+        "score": 42.34
       }
     }
   ]
