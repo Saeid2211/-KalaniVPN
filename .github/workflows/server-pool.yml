@@ -2,7 +2,7 @@ name: Kalani server pool
 
 on:
   schedule:
-    - cron: '13,43 * * * *'
+    - cron: '2-59/5 * * * *'
   workflow_dispatch:
     inputs:
       force:
@@ -90,7 +90,7 @@ jobs:
               max_age_minutes = int(doc.get("max_age_minutes", 0))
               if max_age_minutes <= 0:
                   raise ValueError("invalid_max_age")
-              freshness_window = min(20, max_age_minutes)
+              freshness_window = min(4, max_age_minutes)
 
               # A recent Pool suppresses only the backup/manual non-forced dispatch.
               # A future timestamp is treated as invalid and triggers collection.
@@ -217,7 +217,9 @@ jobs:
 
       - name: Collect and test public candidates
         env:
-          MAX_WORKERS: '4'
+          MAX_WORKERS: '6'
+          MAX_CANDIDATES: '600'
+          MAX_PREVIOUS_RETEST: '100'
           SING_BOX_BIN: sing-box
           UNBOX_BIN: unbox
           IPINFO_TOKEN: ${{ secrets.IPINFO_TOKEN }}

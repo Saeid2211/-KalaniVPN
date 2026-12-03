@@ -44,7 +44,7 @@ OLD_COUNTRY_RULE = (
     'a third provider is queried only if the first two fail or disagree",'
 )
 NEW_COUNTRY_METADATA_LINES = (
-    '"country_rule": "GeoIP is advisory metadata for country grouping only; failures fall back to source hint or ZZ and never reject a node",',
+    '"country_rule": "Only a quorum-verified proxy exit in US, DE, NL, GB, or FR is admitted; source hints are never country proof",',
     '"geoip_live_providers": ["Cloudflare Trace", "GeoJS"],',
     '"geoip_fallback_provider": {',
     '"name": "IPinfo Lite",',
@@ -136,7 +136,11 @@ def replace_country_rule_metadata(source: str) -> str:
     )
     matches = [
         index for index, line in enumerate(lines)
-        if line.strip() in {OLD_COUNTRY_RULE, HANDSET_HINT_COUNTRY_RULE}
+        if line.strip() in {
+            OLD_COUNTRY_RULE,
+            HANDSET_HINT_COUNTRY_RULE,
+            NEW_COUNTRY_METADATA_LINES[0],
+        }
     ]
     if len(matches) != 1:
         raise RuntimeError(

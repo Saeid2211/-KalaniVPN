@@ -1,26 +1,5 @@
-# Candidate feeds only. Nothing here is trusted until it passes sing-box 1.14.4 testing.
-# Format: HTTPS_URL|COUNTRY_HINT
-# COUNTRY_HINT only affects sampling. The real exit country is checked through the proxy.
-
-# Active general candidate feed (re-verified independently by Kalani's worker)
-https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/best.txt
+# KalaniVPN3 primary candidate feeds (exactly three).
+# Feed labels are never accepted as proof of exit country; GeoIP quorum is mandatory.
+https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/fast/configs.txt
+https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/lite.txt
 https://raw.githubusercontent.com/chaishpish/free_server_v2ray/main/@TFMTProto
-
-# Country-sharded reserve feeds; these may be older and are never trusted by label alone.
-https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/by-country/v2ray-base64-US.txt|US
-https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/by-country/v2ray-base64-DE.txt|DE
-https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/by-country/v2ray-base64-NL.txt|NL
-https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/by-country/v2ray-base64-GB.txt|GB
-https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/by-country/v2ray-base64-FR.txt|FR
-https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/merged.txt
-
-# Additional diverse candidate feeds; all nodes require Collector validation.
-https://raw.githubusercontent.com/iampedii/whitedns-sub/main/base64.txt
-https://raw.githubusercontent.com/4n0nymou3/multi-proxy-config-fetcher/main/configs/proxy_configs.txt
-https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/server.txt
-https://raw.githubusercontent.com/Danialsamadi/v2go/main/AllConfigsSub.txt
-https://raw.githubusercontent.com/LalatinaHub/LatinaSub/main/result/sub
-https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt
-https://raw.githubusercontent.com/ShadowException/VPN/main/configs/VPN-cat
-https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt
-https://raw.githubusercontent.com/coldwater-10/V2ray-Config/main/Sub7.txt
