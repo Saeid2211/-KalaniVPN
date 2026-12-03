@@ -77,9 +77,9 @@ GEO_URLS = (
 USER_AGENT = "KalaniVPN3-ServerPool/1.0"
 GEOIP_VERBOSE = os.environ.get("KALANI_GEOIP_VERBOSE", "").strip().lower() in {"1", "true", "yes"}
 
-def _geo_log(message: str) -> None:
+def _geo_log(*args: Any, **kwargs: Any) -> None:
     if GEOIP_VERBOSE:
-        print(message, flush=True)
+        print(*args, **kwargs)
 
 COUNTRY_NAMES = {
     "UNITED STATES": "US", "UNITED STATES OF AMERICA": "US", "USA": "US",
