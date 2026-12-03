@@ -2,6 +2,7 @@
 """Fail-closed GeoIP consensus for KalaniVPN3 using Cloudflare, GeoJS and IPinfo Lite."""
 from __future__ import annotations
 
+import concurrent.futures
 import ipaddress
 import json
 import os
@@ -18,6 +19,11 @@ GEO_URLS = (
 )
 IPINFO_URL = "https://api.ipinfo.io/lite/"
 USER_AGENT = "KalaniVPN3-GeoIP/1.0"
+GEOIP_VERBOSE = os.environ.get("KALANI_GEOIP_VERBOSE", "").strip().lower() in {"1", "true", "yes"}
+
+def _geo_log(*args: Any, **kwargs: Any) -> None:
+    if GEOIP_VERBOSE:
+        print(*args, **kwargs)
 GEOIP_ATTRIBUTION = "IP geolocation by IPinfo — https://ipinfo.io (CC BY-SA 4.0)"
 
 COUNTRY_NAMES = {
@@ -104,11 +110,11 @@ def _query_live_provider( proxy: str, url: str, destination: Path, curl_to_file:
     try:
         result = curl_to_file(proxy, url, destination, timeout=7)
     except Exception as exc:
-        print(f"GEO_PROVIDER_EXCEPTION provider={provider} type={type(exc).__name__}", flush=True)
+        _geo_log(f"GEO_PROVIDER_EXCEPTION provider={provider} type={type(exc).__name__}", flush=True)
         return None
 
     if not result or result[0] != 200:
-        print(f"GEO_PROVIDER_UNAVAILABLE provider={provider}", flush=True)
+        _geo_log(f"GEO_PROVIDER_UNAVAILABLE provider={provider}", flush=True)
         return None
 
     try:
@@ -119,13 +125,13 @@ def _query_live_provider( proxy: str, url: str, destination: Path, curl_to_file:
             # Cloudflare Trace uses key=value plain text.
             payload = raw
     except Exception as exc:
-        print(f"GEO_INVALID_RESPONSE provider={provider} type={type(exc).__name__}", flush=True)
+        _geo_log(f"GEO_INVALID_RESPONSE provider={provider} type={type(exc).__name__}", flush=True)
         return None
 
     country, raw_ip = parse_country(payload)
     exit_ip = normalize_public_ip(raw_ip)
     if not country or not exit_ip:
-        print(f"GEO_COUNTRY_OR_PUBLIC_IP_MISSING provider={provider}", flush=True)
+        _geo_log(f"GEO_COUNTRY_OR_PUBLIC_IP_MISSING provider={provider}", flush=True)
         return None
     return country, exit_ip, provider
 
@@ -134,11 +140,11 @@ def lookup_ipinfo_country(exit_ip: str) -> str | None:
     """Look up an observed exit IP directly from the runner using IPinfo Lite."""
     token = os.environ.get("IPINFO_TOKEN", "").strip()
     if not token:
-        print("IPINFO_LOOKUP_UNAVAILABLE reason=missing-actions-secret", flush=True)
+        _geo_log("IPINFO_LOOKUP_UNAVAILABLE reason=missing-actions-secret", flush=True)
         return None
 
     if normalize_public_ip(exit_ip) != exit_ip:
-        print("IPINFO_LOOKUP_UNAVAILABLE reason=invalid-exit-ip", flush=True)
+        _geo_log("IPINFO_LOOKUP_UNAVAILABLE reason=invalid-exit-ip", flush=True)
         return None
 
     encoded_ip = urllib.parse.quote(exit_ip, safe=":")
@@ -156,19 +162,19 @@ def lookup_ipinfo_country(exit_ip: str) -> str | None:
         with _DIRECT_HTTPS_OPENER.open(request, timeout=10) as response:
             body = response.read(32 * 1024 + 1)
         if len(body) > 32 * 1024:
-            print("IPINFO_LOOKUP_FAILED reason=response-too-large", flush=True)
+            _geo_log("IPINFO_LOOKUP_FAILED reason=response-too-large", flush=True)
             return None
         payload = json.loads(body.decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        print(f"IPINFO_LOOKUP_FAILED status={exc.code}", flush=True)
+        _geo_log(f"IPINFO_LOOKUP_FAILED status={exc.code}", flush=True)
         return None
     except Exception as exc:
-        print(f"IPINFO_LOOKUP_FAILED type={type(exc).__name__}", flush=True)
+        _geo_log(f"IPINFO_LOOKUP_FAILED type={type(exc).__name__}", flush=True)
         return None
 
     country = parse_ipinfo_response(payload, exit_ip)
     if not country:
-        print("IPINFO_LOOKUP_FAILED reason=ip-or-country-mismatch", flush=True)
+        _geo_log("IPINFO_LOOKUP_FAILED reason=ip-or-country-mismatch", flush=True)
         return None
     return country
 
@@ -218,19 +224,36 @@ def resolve_geo_quorum( observations: list[tuple[str, str, str]], ipinfo_country
 def verify_exit_country( proxy: str, temp_dir: Path, curl_to_file: Callable[..., tuple[int, str] | None], ) -> tuple[str | None, str | None, str | None]:
     """Use two proxy-routed witnesses and IPinfo Lite as a direct third vote."""
     observations: list[tuple[str, str, str]] = []
-    for index, url in enumerate(GEO_URLS):
-        item = _query_live_provider(proxy, url, temp_dir / f"geo-{index}.json", curl_to_file)
-        if item:
-            observations.append(item)
+    # Both independent witnesses use the exact same candidate outbound but
+    # write to separate files. They can be queried concurrently without
+    # weakening the identical-exit-IP and two-provider country quorum.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(GEO_URLS)) as executor:
+        futures = [
+            executor.submit(
+                _query_live_provider,
+                proxy,
+                url,
+                temp_dir / f"geo-{index}.json",
+                curl_to_file,
+            )
+            for index, url in enumerate(GEO_URLS)
+        ]
+        for future in concurrent.futures.as_completed(futures):
+            try:
+                item = future.result()
+            except Exception:
+                item = None
+            if item:
+                observations.append(item)
 
     if not observations:
-        print("GEO_COUNTRY_NO_QUORUM providers=none", flush=True)
+        _geo_log("GEO_COUNTRY_NO_QUORUM providers=none", flush=True)
         return None, None, "geolocation-no-provider-observation"
 
     exit_ips = {item[1] for item in observations}
     if len(exit_ips) != 1:
         providers = ",".join(item[2] for item in observations)
-        print(f"GEO_EXIT_IP_DISAGREEMENT providers={providers}", flush=True)
+        _geo_log(f"GEO_EXIT_IP_DISAGREEMENT providers={providers}", flush=True)
         return None, None, "geolocation-exit-ip-disagreement"
 
     exit_ip = next(iter(exit_ips))
@@ -243,13 +266,13 @@ def verify_exit_country( proxy: str, temp_dir: Path, curl_to_file: Callable[...,
     if not live_agreement:
         ipinfo_country = lookup_ipinfo_country(exit_ip)
         if ipinfo_country:
-            print(f"IPINFO_COUNTRY country={ipinfo_country} source=IPinfo-Lite", flush=True)
+            _geo_log(f"IPINFO_COUNTRY country={ipinfo_country} source=IPinfo-Lite", flush=True)
 
     country, resolved_ip, error = resolve_geo_quorum(observations, ipinfo_country)
     if error:
         providers = ",".join(item[2] for item in observations)
         codes = ",".join(item[0] for item in observations)
-        print(
+        _geo_log(
             f"GEO_COUNTRY_NO_QUORUM providers={providers or 'none'} "
             f"live_codes={codes or 'none'} ipinfo={ipinfo_country or 'unavailable'}",
             flush=True,
@@ -261,7 +284,7 @@ def verify_exit_country( proxy: str, temp_dir: Path, curl_to_file: Callable[...,
     if ipinfo_country:
         votes.append(ipinfo_country)
         sources.append("IPinfo-Lite")
-    print(
+    _geo_log(
         f"GEO_COUNTRY_QUORUM country={country} "
         f"votes={votes.count(country)}/{len(votes)} sources={','.join(sources)}",
         flush=True,

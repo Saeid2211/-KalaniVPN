@@ -29,7 +29,7 @@ OUTPUT_FILE = ROOT / "server-pool.json"
 
 SING_BOX = os.environ.get("SING_BOX_BIN", "sing-box")
 UNBOX = os.environ.get("UNBOX_BIN", "unbox")
-ALLOWED_COUNTRIES = ()
+ALLOWED_COUNTRIES = ("US", "DE", "NL", "GB", "FR")
 SUPPORTED_SCHEMES = {
     "vless", "vmess", "trojan", "ss", "hysteria2", "hy2", "tuic", "anytls"
 }
@@ -50,8 +50,17 @@ PROTOCOL_QUOTAS = {
 }
 PROTOCOL_ALIASES = {"ss": "shadowsocks", "hy2": "hysteria2"}
 
-MAX_WORKERS = int(os.environ.get("MAX_WORKERS", "4"))
-MAX_PER_COUNTRY = 100_000
+MAX_WORKERS = int(os.environ.get("MAX_WORKERS", "6"))
+MAX_CANDIDATES = min(600, int(os.environ.get("MAX_CANDIDATES", "600")))
+MAX_PREVIOUS_RETEST = int(os.environ.get("MAX_PREVIOUS_RETEST", "100"))
+MAX_PER_COUNTRY = 600
+TARGET_COUNTRY_CODES = ("US", "DE", "NL", "GB", "FR")
+MAX_CENTRAL_POOL_NODES = 600  # Total nodes in the signed central document, not per-country Active quota.
+COUNTRY_HINT_SAMPLE_PER_COUNTRY = 80
+PROTOCOL_SAMPLE_MINIMUMS = {
+    "anytls": 10, "hysteria2": 10, "tuic": 10,
+    "trojan": 10, "shadowsocks": 10, "vmess": 10,
+}
 DOWNLOAD_BYTES = 1_048_576
 UPLOAD_BYTES = 262_144
 MIN_DOWNLOAD_BPS = 0
@@ -66,6 +75,11 @@ GEO_URLS = (
     "https://ipapi.co/json/",
 )
 USER_AGENT = "KalaniVPN3-ServerPool/1.0"
+GEOIP_VERBOSE = os.environ.get("KALANI_GEOIP_VERBOSE", "").strip().lower() in {"1", "true", "yes"}
+
+def _geo_log(message: str) -> None:
+    if GEOIP_VERBOSE:
+        print(message, flush=True)
 
 COUNTRY_NAMES = {
     "UNITED STATES": "US", "UNITED STATES OF AMERICA": "US", "USA": "US",
@@ -197,6 +211,100 @@ def read_previous() -> list[dict[str, Any]]:
     return []
 
 
+
+def select_candidate_sample(candidates: list[dict[str, str]], limit: int) -> list[dict[str, str]]:
+    """Select a bounded, repeatable-quality sample without trusting country hints.
+
+    Source hints influence sampling only. The collector's normal GeoIP metadata
+    path remains responsible for country labelling, and the handset's live Ping
+    remains the final connectivity/admission test.
+    """
+    if limit < 1:
+        raise ValueError("MAX_CANDIDATES must be at least 1")
+
+    unique: dict[str, dict[str, str]] = {}
+    for item in candidates:
+        uri = normalize_uri(item.get("uri", ""))
+        if not uri:
+            continue
+        key = fingerprint_uri(uri)
+        if key not in unique:
+            normalized = dict(item)
+            normalized["uri"] = uri
+            unique[key] = normalized
+
+    chosen: list[dict[str, str]] = []
+    chosen_hashes: set[str] = set()
+
+    def take(rows, count: int) -> None:
+        if count <= 0 or len(chosen) >= limit:
+            return
+        pool = [row for row in rows if fingerprint_uri(row["uri"]) not in chosen_hashes]
+        random.shuffle(pool)
+        for row in pool[: min(count, limit - len(chosen))]:
+            key = fingerprint_uri(row["uri"])
+            if key not in chosen_hashes:
+                chosen.append(row)
+                chosen_hashes.add(key)
+
+    # Keep a small, country-balanced sample of the previous Pool. A large old
+    # Pool can no longer force thousands of previously-published nodes into test.
+    previous_rows = [row for row in unique.values() if row.get("source") == "previous-pool" and str(row.get("hint", "")).strip().upper() in TARGET_COUNTRY_CODES]
+    previous_groups: dict[str, list[dict[str, str]]] = {}
+    for row in previous_rows:
+        code = str(row.get("hint", "")).strip().upper() or "ZZ"
+        previous_groups.setdefault(code, []).append(row)
+    for rows in previous_groups.values():
+        random.shuffle(rows)
+    previous_cap = min(MAX_PREVIOUS_RETEST, max(1, limit // 6))
+    ordered_codes = [code for code in TARGET_COUNTRY_CODES if code in previous_groups]
+    ordered_codes.extend(sorted(code for code in previous_groups if code not in TARGET_COUNTRY_CODES))
+    while len(chosen) < previous_cap:
+        progressed = False
+        for code in ordered_codes:
+            group = previous_groups.get(code, [])
+            while group and fingerprint_uri(group[0]["uri"]) in chosen_hashes:
+                group.pop(0)
+            if group and len(chosen) < previous_cap:
+                take(group[:1], 1)
+                group.pop(0)
+                progressed = True
+        if not progressed:
+            break
+
+    # Reserve room for country-sharded sources, but do not treat their labels as
+    # authoritative. If a feed is short, the unfilled slots return to the pool.
+    per_country = min(
+        COUNTRY_HINT_SAMPLE_PER_COUNTRY,
+        max(1, (limit - len(chosen)) // max(1, len(TARGET_COUNTRY_CODES))),
+    )
+    for code in TARGET_COUNTRY_CODES:
+        rows = [
+            row for row in unique.values()
+            if row.get("source") != "previous-pool"
+            and str(row.get("hint", "")).strip().upper() == code
+        ]
+        take(rows, per_country)
+
+    # Preserve some protocol diversity without making protocol quotas a hard
+    # acceptance condition. Unsupported/invalid nodes still fail the usual checks.
+    # The previous-Pool retest cap is strict: do not re-add excluded old nodes
+    # during protocol sampling or the final fill.
+    non_previous = [row for row in unique.values() if row.get("source") != "previous-pool"]
+    general_candidates = [
+        row for row in non_previous
+        if str(row.get("hint", "")).strip().upper() not in TARGET_COUNTRY_CODES
+    ]
+    for protocol, minimum in PROTOCOL_SAMPLE_MINIMUMS.items():
+        rows = [row for row in general_candidates if protocol_for_candidate(row) == protocol]
+        take(rows, minimum)
+
+    # Fill all remaining capacity from general/unhinted feeds only. This keeps
+    # country-sharded feeds bounded to their per-country sampling slots. If fewer
+    # than 600 unique inputs exist, publish the smaller real count; never pad.
+    take(general_candidates, limit - len(chosen))
+    return chosen
+
 def collect_candidates(sources: list[tuple[str, str]], previous: list[dict[str, Any]]) -> list[dict[str, str]]:
     by_hash: dict[str, dict[str, str]] = {}
     hinted: dict[str, list[dict[str, str]]] = defaultdict(list)
@@ -293,11 +401,13 @@ def collect_candidates(sources: list[tuple[str, str]], previous: list[dict[str, 
             selected_hashes.add(key)
             selected_protocol_counts[protocol] += 1
 
-    # Append every remaining unique candidate; no per-run test sample cap.
+    # Gather all remaining unique candidates, then apply one bounded, balanced sample.
     remaining = [item for item in list(by_hash.values()) if fingerprint_uri(item["uri"]) not in selected_hashes]
     random.shuffle(remaining)
     selected.extend(remaining)
-    return selected
+    bounded = select_candidate_sample(selected, MAX_CANDIDATES)
+    print(f"Candidate sampling: {len(bounded)}/{len(selected)} retained (limit={MAX_CANDIDATES})", flush=True)
+    return bounded
 
 
 def make_template(path: Path) -> None:
@@ -566,21 +676,21 @@ def curl_to_file(proxy: str, url: str, destination: Path, timeout: int = 7) -> t
         done = subprocess.run(command, capture_output=True, text=True, timeout=timeout + 3, check=False)
         if done.returncode != 0:
             detail = (done.stderr or "").strip().replace("\n", " ")[:180]
-            print(f"GEO_CURL_FAIL provider={provider} exit={done.returncode} detail={detail}", flush=True)
+            _geo_log(f"GEO_CURL_FAIL provider={provider} exit={done.returncode} detail={detail}", flush=True)
             return None
 
         raw_status = done.stdout.strip()
         status = int(raw_status[-3:]) if raw_status else 0
         if status != 200:
-            print(f"GEO_HTTP_FAIL provider={provider} status={status}", flush=True)
+            _geo_log(f"GEO_HTTP_FAIL provider={provider} status={status}", flush=True)
         return status, done.stdout
 
     except subprocess.TimeoutExpired:
-        print(f"GEO_TIMEOUT provider={provider}", flush=True)
+        _geo_log(f"GEO_TIMEOUT provider={provider}", flush=True)
         return None
     except Exception as exc:
         detail = str(exc).replace("\n", " ")[:160]
-        print(f"GEO_EXCEPTION provider={provider} type={type(exc).__name__} detail={detail}", flush=True)
+        _geo_log(f"GEO_EXCEPTION provider={provider} type={type(exc).__name__} detail={detail}", flush=True)
         return None
 
 
@@ -776,36 +886,40 @@ def test_candidate(index: int, candidate: dict[str, str], upload_payload: Path) 
                 ).encode("utf-8")
             ).hexdigest()[:20]
             outbound["tag"] = "kalani-" + fingerprint[:12]
-            # GEOIP_METADATA_ONLY: non-gating country label
-            # Country is assigned for per-country grouping only. GeoIP failure must
-            # never reject a node; the phone's real ping remains the admission gate.
+            # GEOIP_COUNTRY_GATE: a quorum-verified proxy exit country is mandatory.
+            # Source-feed country hints are sampling hints only, never proof.
             proxy = f"socks5h://127.0.0.1:{port}"
-            hint = str(candidate.get("hint", "")).strip().upper()
-            country = "ZZ"
+            country = ""
             exit_ip = None
-            country_source = "unknown"
+            country_source = "geoip_quorum"
             try:
                 measured_country, measured_exit_ip, geo_error = verify_exit_country(proxy, temp_dir)
-                if isinstance(measured_country, str) and re.fullmatch(r"[A-Z]{2}", measured_country.upper()):
-                    country = measured_country.upper()
-                    exit_ip = measured_exit_ip
-                    country_source = "geoip"
-                elif re.fullmatch(r"[A-Z]{2}", hint):
-                    country = hint
-                    country_source = "source_hint"
-                if geo_error:
-                    print(
-                        f"COUNTRY_METADATA_FALLBACK reason={geo_error} source={country_source}",
-                        flush=True,
-                    )
             except Exception as geo_exc:
-                if re.fullmatch(r"[A-Z]{2}", hint):
-                    country = hint
-                    country_source = "source_hint"
                 print(
-                    f"COUNTRY_METADATA_FALLBACK reason={type(geo_exc).__name__} source={country_source}",
+                    f"REJECT {candidate_label} stage=geoip-{type(geo_exc).__name__.lower()}",
                     flush=True,
                 )
+                return None
+
+            measured_code = (
+                measured_country.upper()
+                if isinstance(measured_country, str) else ""
+            )
+            if (
+                geo_error
+                or measured_code not in TARGET_COUNTRY_CODES
+                or not isinstance(measured_exit_ip, str)
+                or not measured_exit_ip.strip()
+            ):
+                geo_reason = re.sub(r"[^a-z0-9_-]+", "-", str(geo_error or "country-or-exit-ip-invalid").lower())[:72]
+                print(
+                    f"REJECT {candidate_label} stage=geoip-{geo_reason}",
+                    flush=True,
+                )
+                return None
+
+            country = measured_code
+            exit_ip = measured_exit_ip.strip()
             return {
                 "id": fingerprint,
                 "country": country,
@@ -842,10 +956,20 @@ def test_candidate(index: int, candidate: dict[str, str], upload_payload: Path) 
                     process.wait(timeout=2)
 
 def select_top(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Return every unique compatible endpoint; phone-side ping sorts/adopts them."""
+    """Keep up to 600 unique endpoints from the five GeoIP-approved countries.
+
+    The phone, not the GitHub runner, ranks nodes by fresh live Ping and adopts
+    no more than five Active nodes per country. Do not apply that Active quota
+    to the central candidate Pool or the 575-node handset standby reserve.
+    """
     selected: list[dict[str, Any]] = []
     seen: set[str] = set()
     for node in results:
+        if len(selected) >= MAX_CENTRAL_POOL_NODES:
+            break
+        country = str(node.get("country", "")).strip().upper()
+        if country not in TARGET_COUNTRY_CODES:
+            continue
         server = str(node.get("server", "")).strip().lower()
         try:
             port = int(node.get("server_port", 0))
@@ -868,11 +992,10 @@ def main() -> int:
     candidates = collect_candidates(sources, previous)
     print(
         f"Sources configured: {len(sources)}; previous pool: {len(previous)}; "
-        f"candidates selected for full testing: {len(candidates)}; candidate cap: disabled"
+        f"candidates selected for full testing: {len(candidates)}; candidate cap: {MAX_CANDIDATES}"
     )
     if not candidates:
-        print("No candidates available; preserving the existing pool.")
-        return 0
+        raise RuntimeError("No eligible candidates were collected; refusing to report a successful Pool refresh")
 
     candidate_protocol_counts: dict[str, int] = defaultdict(int)
     for candidate in candidates:
@@ -905,9 +1028,12 @@ def main() -> int:
                     )
 
     selected = select_top(passed)
+    print(f"Candidate run summary: candidates={len(candidates)} compatibility_and_geoip_passed={len(passed)} selected_for_pool={len(selected)} cap={MAX_CENTRAL_POOL_NODES}", flush=True)
     if not selected:
-        print("No candidate passed the complete validation suite; existing pool is left untouched.")
-        return 0
+        raise RuntimeError(
+            "No candidate passed sing-box and fail-closed GeoIP validation; "
+            "the old Pool was left untouched and this Workflow must remain failed"
+        )
 
     payload = {
         "schema_version": 1,
@@ -915,19 +1041,21 @@ def main() -> int:
         "engine": {"name": "sing-box", "version": "1.15.0-alpha.15"},
         "validation": {
             "probe_runtime": "GitHub-hosted ubuntu-24.04",
-            "country_rule": "No country admission filter; source hints are metadata only",
+            "country_rule": "Only a quorum-verified proxy exit in US, DE, NL, GB, or FR is admitted; source hints are never country proof",
             "transfer_test": "Disabled; real handset ping is the only performance admission gate",
             "download_minimum_mbps": 0.0,
             "upload_minimum_mbps": 0.0,
             "target": "speed.cloudflare.com",
             "candidate_protocol_sample": dict(sorted(candidate_protocol_counts.items())),
+            "collection_limits": {"max_candidates_per_run": MAX_CANDIDATES, "max_workers": MAX_WORKERS, "previous_pool_retest_limit": MAX_PREVIOUS_RETEST},
+            "handset_ping_policy": {"acceptance": "0 < rtt_ms < 3000", "ranking": "ascending_live_rtt", "measurement": "per_device_on_each_manual_refresh"},
             "protocol_sampling_quotas": PROTOCOL_QUOTAS,
             "anytls_support": "experimental-unbox-parser; authenticated TLS required; certificate-verification bypass candidates excluded before sampling",
             "candidate_prefilter": "Explicit insecure/skip-verification URI flags are excluded before protocol quotas; per-candidate rejection logs include protocol and stage but never URI credentials",
         },
-        "countries_allowed": [],
-        "max_per_country": 100000,
-        "refresh_interval_minutes": 30,
+        "countries_allowed": ["US", "DE", "NL", "GB", "FR"],
+        "max_per_country": 600,
+        "refresh_interval_minutes": 5,
         "max_age_minutes": 90,
         "country_counts": {country: sum(1 for node in selected if node["country"] == country)
                             for country in sorted({node["country"] for node in selected})},
