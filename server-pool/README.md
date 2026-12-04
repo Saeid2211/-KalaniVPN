@@ -7,11 +7,11 @@ This package adds an isolated GitHub Actions worker and a machine-readable pool.
 1. Downloads candidates from the public feeds listed in `server-pool/sources.txt`.
 2. Decodes plain and base64 subscription lists and accepts only supported URI schemes.
 3. Converts each candidate with the pinned `unbox` v1.1.2 parser.
-4. Validates the generated outbound with the official **sing-box 1.14.4** binary. The binary archive is SHA-256 checked before installation.
+4. Validates the generated outbound with the official **sing-box 1.15.0-alpha.15** binary. The binary archive is SHA-256 checked before installation.
 5. Starts one isolated sing-box instance with a local SOCKS5 inbound for each candidate.
 6. Verifies the proxy exit country with two independent GeoIP endpoints. The source-feed country label is only a sampling hint and is never accepted as proof.
 7. Sends two 1 MiB HTTPS downloads and one 256 KiB HTTPS upload through that SOCKS5 proxy. A candidate must complete every transfer and meet minimum throughput thresholds.
-8. Publishes at most five verified nodes for each of US, DE, NL, GB and FR.
+8. Publishes up to 600 nodes total across US, DE, NL, GB and FR. The Android app independently limits its Active selection to five nodes per country.
 
 The pool is written to `server-pool/server-pool.json` and is available at:
 
@@ -29,7 +29,7 @@ git commit -m "Add independently verified Kalani server pool"
 git push origin main
 ```
 
-The workflow runs after this push, can also be started from **GitHub → Actions → Kalani server pool → Run workflow**, and is scheduled at minutes 17 and 47 of each hour. It uses a concurrency lock to prevent overlapping scans. It commits only the generated pool file, so that commit does not recursively trigger another scan.
+The workflow runs after changes to the collector or source list, can also be started manually, and has a primary five-minute schedule plus an offset backup schedule. A freshness gate prevents redundant backup runs from replacing a recently signed Pool. It uses a concurrency lock to prevent overlapping scans. It commits only the generated pool file, so that commit does not recursively trigger another scan.
 
 ## Important operating limits
 
@@ -45,5 +45,5 @@ The workflow runs after this push, can also be started from **GitHub → Actions
 - Actual exit country: two GeoIP responses must agree and be one of US / DE / NL / GB / FR.
 - Download: two complete 1 MiB HTTPS transfers, average at least 0.524 Mbps (512 Kibit/s).
 - Upload: one complete 256 KiB HTTPS POST, at least 0.131 Mbps (128 Kibit/s).
-- Ranking: throughput, upload, and time-to-first-byte; not raw TCP ping alone.
+- Ranking: 55% download throughput, 25% upload throughput, and 20% time-to-first-byte. Results are sorted after all workers finish.
 - Maximum output: five nodes per allowed country (25 total).

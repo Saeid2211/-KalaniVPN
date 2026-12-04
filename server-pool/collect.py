@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import concurrent.futures
 import hashlib
+import math
 import json
 import os
 import random
@@ -63,8 +64,8 @@ PROTOCOL_SAMPLE_MINIMUMS = {
 }
 DOWNLOAD_BYTES = 1_048_576
 UPLOAD_BYTES = 262_144
-MIN_DOWNLOAD_BPS = 0
-MIN_UPLOAD_BPS = 0
+MIN_DOWNLOAD_BPS = 65_536
+MIN_UPLOAD_BPS = 16_384
 DOWNLOAD_URL = "https://speed.cloudflare.com/__down?bytes=1048576"
 UPLOAD_URL = "https://speed.cloudflare.com/__up"
 # The third independent provider is queried only when the first two fail or disagree.
@@ -834,7 +835,7 @@ def score_node(download_bps: float, upload_bps: float, ttfb: float) -> float:
 
 
 def test_candidate(index: int, candidate: dict[str, str], upload_payload: Path) -> dict[str, Any] | None:
-    """Check parse/security/sing-box compatibility only; handset ping is decisive."""
+    """Require valid config, verified exit country and real HTTPS transfers."""
     protocol_hint = protocol_for_candidate(candidate)
     candidate_label = f"candidate={index+1} protocol={protocol_hint}"
     with tempfile.TemporaryDirectory(prefix="kalani-node-") as work:
@@ -920,6 +921,103 @@ def test_candidate(index: int, candidate: dict[str, str], upload_payload: Path) 
 
             country = measured_code
             exit_ip = measured_exit_ip.strip()
+
+            # Two independent full HTTPS download rounds through this proxy.
+            download_tests = [
+                test_download(proxy),
+                test_download(proxy),
+            ]
+
+            if any(not isinstance(item, dict) for item in download_tests):
+                print(
+                    f"REJECT {candidate_label} stage=download-transfer",
+                    flush=True,
+                )
+                return None
+
+            download_bps_values = [
+                float(item.get("bps", 0.0))
+                for item in download_tests
+            ]
+            download_ttfb_values = [
+                float(item.get("ttfb", 0.0))
+                for item in download_tests
+            ]
+            download_byte_values = [
+                float(item.get("bytes", 0.0))
+                for item in download_tests
+            ]
+
+            if not all(
+                math.isfinite(value) and value > 0
+                for value in (
+                    download_bps_values
+                    + download_ttfb_values
+                    + download_byte_values
+                )
+            ):
+                print(
+                    f"REJECT {candidate_label} stage=invalid-download-metrics",
+                    flush=True,
+                )
+                return None
+
+            average_download_bps = statistics.mean(download_bps_values)
+            average_ttfb_seconds = statistics.mean(download_ttfb_values)
+
+            if average_download_bps < MIN_DOWNLOAD_BPS:
+                print(
+                    f"REJECT {candidate_label} stage=download-below-minimum",
+                    flush=True,
+                )
+                return None
+
+            # One complete HTTPS upload through the same proxy.
+            upload_test = test_upload(proxy, upload_payload)
+
+            if not isinstance(upload_test, dict):
+                print(
+                    f"REJECT {candidate_label} stage=upload-transfer",
+                    flush=True,
+                )
+                return None
+
+            upload_bps = float(upload_test.get("bps", 0.0))
+            upload_bytes = float(upload_test.get("bytes", 0.0))
+            upload_ttfb = float(upload_test.get("ttfb", 0.0))
+
+            if not all(
+                math.isfinite(value) and value > 0
+                for value in (upload_bps, upload_bytes, upload_ttfb)
+            ):
+                print(
+                    f"REJECT {candidate_label} stage=invalid-upload-metrics",
+                    flush=True,
+                )
+                return None
+
+            if upload_bps < MIN_UPLOAD_BPS:
+                print(
+                    f"REJECT {candidate_label} stage=upload-below-minimum",
+                    flush=True,
+                )
+                return None
+
+            # Convert measured bytes/second to decimal megabits/second.
+            download_mbps = round(
+                average_download_bps * 8.0 / 1_000_000.0, 3
+            )
+            upload_mbps = round(
+                upload_bps * 8.0 / 1_000_000.0, 3
+            )
+            ttfb_ms = round(average_ttfb_seconds * 1000.0, 2)
+
+            measured_score = score_node(
+                average_download_bps,
+                upload_bps,
+                average_ttfb_seconds,
+            )
+
             return {
                 "id": fingerprint,
                 "country": country,
@@ -931,16 +1029,30 @@ def test_candidate(index: int, candidate: dict[str, str], upload_payload: Path) 
                 "outbound": outbound,
                 "source": candidate.get("source", "unknown"),
                 "exit_ip": exit_ip,
+
+                # Keep the legacy value for Android-client compatibility.
                 "status": "verified",
+                "validation_status": "transfer_verified",
+                "validation": {
+                    "config_valid": True,
+                    "geoip_verified": True,
+                    "transfer_verified": True,
+                    "download_rounds_passed": 2,
+                    "upload_passed": True,
+                },
+
                 "tested_at": utc_now(),
                 "metrics": {
-                    "download_mbps": 0.0,
-                    "upload_mbps": 0.0,
-                    "download_bytes_each_round": 0,
-                    "upload_bytes": 0,
-                    "ttfb_ms": 0.0,
-                    "download_rounds_passed": 0,
-                    "score": 0.0,
+                    "download_mbps": download_mbps,
+                    "upload_mbps": upload_mbps,
+                    "download_bytes_each_round": int(
+                        min(download_byte_values)
+                    ),
+                    "upload_bytes": int(upload_bytes),
+                    "ttfb_ms": ttfb_ms,
+                    "download_rounds_passed": 2,
+                    "upload_passed": True,
+                    "score": measured_score,
                 },
             }
         except Exception as exc:
@@ -962,9 +1074,32 @@ def select_top(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     no more than five Active nodes per country. Do not apply that Active quota
     to the central candidate Pool or the 575-node handset standby reserve.
     """
+    def rank_metric(node: dict[str, Any], key: str, default: float = 0.0) -> float:
+        metrics = node.get("metrics")
+        if not isinstance(metrics, dict):
+            return default
+        try:
+            value = float(metrics.get(key, default))
+        except (TypeError, ValueError):
+            return default
+        return value if math.isfinite(value) else default
+
+    # Sort only after all worker results have completed.
+    # Thread completion order must never determine server ranking.
+    ranked_results = sorted(
+        results,
+        key=lambda node: (
+            -rank_metric(node, "score"),
+            -rank_metric(node, "download_mbps"),
+            -rank_metric(node, "upload_mbps"),
+            rank_metric(node, "ttfb_ms", float("inf")),
+            str(node.get("id", "")),
+        ),
+    )
+
     selected: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for node in results:
+    for node in ranked_results:
         if len(selected) >= MAX_CENTRAL_POOL_NODES:
             break
         country = str(node.get("country", "")).strip().upper()
@@ -1042,9 +1177,9 @@ def main() -> int:
         "validation": {
             "probe_runtime": "GitHub-hosted ubuntu-24.04",
             "country_rule": "Only a quorum-verified proxy exit in US, DE, NL, GB, or FR is admitted; source hints are never country proof",
-            "transfer_test": "Disabled; real handset ping is the only performance admission gate",
-            "download_minimum_mbps": 0.0,
-            "upload_minimum_mbps": 0.0,
+            "transfer_test": "Two complete 1 MiB HTTPS downloads and one complete 256 KiB HTTPS upload through each candidate proxy",
+            "download_minimum_mbps": 0.524,
+            "upload_minimum_mbps": 0.131,
             "target": "speed.cloudflare.com",
             "candidate_protocol_sample": dict(sorted(candidate_protocol_counts.items())),
             "collection_limits": {"max_candidates_per_run": MAX_CANDIDATES, "max_workers": MAX_WORKERS, "previous_pool_retest_limit": MAX_PREVIOUS_RETEST},

@@ -1,5 +1,6 @@
-# KalaniVPN3 primary candidate feeds (exactly three).
+# KalaniVPN3 candidate feeds (four sources).
 # Feed labels are never accepted as proof of exit country; GeoIP quorum is mandatory.
 https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/fast/configs.txt
 https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/lite.txt
 https://raw.githubusercontent.com/chaishpish/free_server_v2ray/main/@TFMTProto
+https://raw.githubusercontent.com/mrdevmohamed/v2ray-configs/main/All_Configs_Sub.txt
