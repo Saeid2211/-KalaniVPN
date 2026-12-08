@@ -2,8 +2,8 @@ name: Kalani server pool
 
 on:
   schedule:
-    - cron: '*/5 * * * *'
-    - cron: '2-59/5 * * * *'
+    - cron: '*/15 * * * *'
+    - cron: '17 */4 * * *'
 
   workflow_dispatch:
     inputs:
@@ -41,6 +41,7 @@ jobs:
       contents: read
     outputs:
       should_run: ${{ steps.freshness.outputs.should_run }}
+      deep_scan: ${{ steps.freshness.outputs.deep_scan }}
     steps:
       - name: Checkout current signed Pool
         uses: actions/checkout@v7.0.1
@@ -51,6 +52,7 @@ jobs:
         id: freshness
         env:
           EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE_CRON: ${{ github.event.schedule }}
           FORCE_REFRESH: ${{ inputs.force }}
         shell: bash
         run: |
@@ -65,12 +67,19 @@ jobs:
           from pathlib import Path
 
           event = os.environ.get("EVENT_NAME", "")
+          schedule_cron = os.environ.get("SCHEDULE_CRON", "")
           force = os.environ.get("FORCE_REFRESH", "").strip().lower() == "true"
+          deep_scan = (
+              event in {"push", "repository_dispatch"}
+              or (event == "workflow_dispatch" and force)
+              or (event == "schedule" and schedule_cron == "17 */4 * * *")
+          )
 
-          # Code changes and an explicit manual force always run the full collector.
-          if event == "push" or (event == "workflow_dispatch" and force):
+          # Code changes, explicit force and the four-hour cron trigger deep discovery.
+          if deep_scan:
               print("should_run=true")
-              print("reason=forced")
+              print("deep_scan=true")
+              print("reason=deep_discovery_triggered")
               raise SystemExit(0)
 
           should_run = True
@@ -97,12 +106,11 @@ jobs:
               max_age_minutes = int(doc.get("max_age_minutes", 0))
               if max_age_minutes <= 0:
                   raise ValueError("invalid_max_age")
-              freshness_window = min(4, max_age_minutes)
+              freshness_window = min(8, max_age_minutes)
 
-              # A recent Pool suppresses only the backup/manual non-forced dispatch.
-              # A future timestamp is treated as invalid and triggers collection.
-              if not (0 <= age_minutes < freshness_window):
-                  raise ValueError("pool_not_fresh")
+              # Negative/future timestamps are invalid and trigger deep discovery.
+              if age_minutes < 0:
+                  raise ValueError("pool_timestamp_in_future")
 
               signature_text = signature_path.read_text(encoding="ascii").strip()
               signature_der = base64.b64decode(signature_text, validate=True)
@@ -134,16 +142,26 @@ jobs:
                   if verify.returncode != 0:
                       raise ValueError("pool_signature_invalid")
 
-              should_run = False
-              reason = "recent_pool_signature_and_engine_valid"
+              if age_minutes < freshness_window:
+                  should_run = False
+                  reason = "recent_pool_signature_and_engine_valid"
+              elif age_minutes >= max_age_minutes:
+                  should_run = True
+                  deep_scan = True
+                  reason = "pool_expired_full_discovery_required"
+              else:
+                  should_run = True
+                  reason = "scheduled_pool_maintenance_due"
           except Exception as exc:
-              # Fail open to the collector, which itself validates candidates and signs
-              # only a fresh result. Never skip refresh on an uncertain state.
-              reason = "refresh_required_" + type(exc).__name__
+              # Missing, malformed or unsigned Pool requires a full source discovery.
+              should_run = True
+              deep_scan = True
+              reason = "deep_refresh_required_" + type(exc).__name__
 
           print("should_run=" + str(should_run).lower())
+          print("deep_scan=" + str(deep_scan).lower())
           print("reason=" + reason.replace(" ", "_")[:120])
-          print("pool_age_gate_minutes=" + str(freshness_window if not should_run else 20))
+          print("pool_age_gate_minutes=" + str(freshness_window if not should_run else 8))
           PY
 
   collect-and-verify:
@@ -224,13 +242,24 @@ jobs:
 
       - name: Collect and test public candidates
         env:
+          DEEP_SCAN: ${{ needs.pool-freshness-check.outputs.deep_scan }}
           MAX_WORKERS: '6'
           MAX_CANDIDATES: '600'
           MAX_PREVIOUS_RETEST: '100'
           SING_BOX_BIN: sing-box
           UNBOX_BIN: unbox
           IPINFO_TOKEN: ${{ secrets.IPINFO_TOKEN }}
-        run: python3 server-pool/collect.py
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$DEEP_SCAN" = "true" ]; then
+            export KALANI_DEEP_SCAN=true
+            echo "Running four-hour deep source discovery and candidate testing."
+          else
+            export KALANI_DEEP_SCAN=false
+            echo "Running 15-minute maintenance: re-test the previous signed Pool only."
+          fi
+          python3 server-pool/collect.py
 
       - name: Sign the verified server pool
         env:
