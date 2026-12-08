@@ -168,7 +168,7 @@ def normalize_uri(raw: str) -> str | None:
         # Never spend a test slot on a URI that asks the converter to skip
         # certificate verification. The final outbound policy checks this again.
         insecure_keys = {
-            "insecure", "allow_insecure", "skip_cert_verify", "skip_verify",
+            "insecure", "allow_insecure", "allowinsecure", "skip_cert_verify", "skip_verify",
             "skip_certificate_verification",
         }
         for key, values in params.items():
@@ -445,6 +445,7 @@ SECURE_VMESS_METHODS = {
 FORBIDDEN_INSECURE_KEYS = {
     "insecure",
     "allow_insecure",
+    "allowinsecure",
     "skip_cert_verify",
     "skip_verify",
     "skip_certificate_verification",
@@ -1122,8 +1123,17 @@ def select_top(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def main() -> int:
     require_binaries()
     random.seed(int(time.time() // 1800))
-    sources = load_sources()
     previous = read_previous()
+    deep_scan = os.environ.get("KALANI_DEEP_SCAN", "false").strip().lower() in {"1", "true", "yes"}
+    if deep_scan or not previous:
+        # Full source discovery is reserved for the four-hour deep scan.
+        # If no previous Pool exists, automatically fall back to discovery.
+        sources = load_sources()
+        deep_scan = True
+    else:
+        # Fifteen-minute maintenance only re-tests the existing signed Pool.
+        sources = []
+    print("Discovery mode:", "deep-source-discovery" if deep_scan else "previous-pool-maintenance", flush=True)
     candidates = collect_candidates(sources, previous)
     print(
         f"Sources configured: {len(sources)}; previous pool: {len(previous)}; "
@@ -1170,6 +1180,18 @@ def main() -> int:
             "the old Pool was left untouched and this Workflow must remain failed"
         )
 
+    country_counts = {
+        country: sum(1 for node in selected if node["country"] == country)
+        for country in ALLOWED_COUNTRIES
+    }
+    missing_countries = [country for country, count in country_counts.items() if count < 1]
+    if missing_countries:
+        raise RuntimeError(
+            "Pool refresh rejected: no freshly transfer-verified node for "
+            + ", ".join(missing_countries)
+            + "; previous Pool and signature remain unchanged"
+        )
+
     payload = {
         "schema_version": 1,
         "generated_at": utc_now(),
@@ -1183,6 +1205,7 @@ def main() -> int:
             "target": "speed.cloudflare.com",
             "candidate_protocol_sample": dict(sorted(candidate_protocol_counts.items())),
             "collection_limits": {"max_candidates_per_run": MAX_CANDIDATES, "max_workers": MAX_WORKERS, "previous_pool_retest_limit": MAX_PREVIOUS_RETEST},
+            "scan_mode": "deep-source-discovery" if deep_scan else "previous-pool-maintenance",
             "handset_ping_policy": {"acceptance": "0 < rtt_ms < 3000", "ranking": "ascending_live_rtt", "measurement": "per_device_on_each_manual_refresh"},
             "protocol_sampling_quotas": PROTOCOL_QUOTAS,
             "anytls_support": "experimental-unbox-parser; authenticated TLS required; certificate-verification bypass candidates excluded before sampling",
@@ -1190,10 +1213,9 @@ def main() -> int:
         },
         "countries_allowed": ["US", "DE", "NL", "GB", "FR"],
         "max_per_country": 600,
-        "refresh_interval_minutes": 5,
+        "refresh_interval_minutes": 15,
         "max_age_minutes": 90,
-        "country_counts": {country: sum(1 for node in selected if node["country"] == country)
-                            for country in sorted({node["country"] for node in selected})},
+        "country_counts": country_counts,
         "nodes": selected,
     }
 
