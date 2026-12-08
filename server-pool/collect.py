@@ -346,6 +346,15 @@ def collect_candidates(sources: list[tuple[str, str]], previous: list[dict[str, 
             else:
                 general.append(item)
 
+    # A deep-discovery run must not be reported as successful when every
+    # configured source failed, even if cached previous-pool nodes exist.
+    # The prior signed Pool remains untouched because publication happens later.
+    if sources and source_ok == 0:
+        raise RuntimeError(
+            "Every configured source failed; refusing to report deep discovery "
+            "from previous-pool-only candidates"
+        )
+
     if source_ok == 0 and not by_hash:
         raise RuntimeError("Every candidate source failed; previous pool is unavailable")
 
